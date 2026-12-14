@@ -2293,6 +2293,10 @@
           showToast('예약할 날짜를 골라 주세요!');
           return;
         }
+        if (dateKey < getTodayDateKey()) {
+          showToast('지난 날짜에는 예약할 수 없어요. 오늘 이후 날짜를 골라 주세요!');
+          return;
+        }
         scheduledTasks.push({
           id: `sch_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           date: dateKey,
@@ -3834,6 +3838,10 @@
 
       const dateKey = calSelectedDate || getTodayDateKey();
       const sectionKey = (select && select.value) || defaultSectionKeyForDate(dateKey);
+      if (dateKey < getTodayDateKey()) {
+        showToast('지난 날짜에는 예약할 수 없어요. 오늘 이후 날짜를 골라 주세요!');
+        return;
+      }
       let message = '';
       let appliedNow = 0;
 
