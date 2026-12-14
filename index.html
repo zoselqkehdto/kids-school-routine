@@ -581,6 +581,111 @@
       border-color: #6EE7B7;
     }
 
+    /* 아직 안 끝난 '오늘 특별' 카드는 한눈에 보이게 반짝반짝 */
+    @keyframes schedCardGlow {
+      0%, 100% {
+        border-color: #A78BFA;
+        box-shadow: inset 0 0 0 1px rgba(139, 92, 246, 0.18),
+                    0 0 5px 0 rgba(167, 139, 250, 0.38);
+      }
+      50% {
+        border-color: #F59E0B;
+        box-shadow: inset 0 0 0 1px rgba(139, 92, 246, 0.30),
+                    0 0 0 3px rgba(251, 191, 36, 0.32),
+                    0 0 15px 4px rgba(139, 92, 246, 0.50);
+      }
+    }
+
+    @keyframes schedCardSweep {
+      0%, 10% { transform: translateX(0) skewX(-18deg); opacity: 0; }
+      22% { opacity: 1; }
+      60% { opacity: 1; }
+      72%, 100% { transform: translateX(340%) skewX(-18deg); opacity: 0; }
+    }
+
+    @keyframes schedBadgeTwinkle {
+      0%, 100% {
+        background-position: 0% 50%;
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+      }
+      50% {
+        background-position: 100% 50%;
+        box-shadow: 0 1px 9px 1px rgba(245, 158, 11, 0.55);
+      }
+    }
+
+    .task-card.scheduled-today:not(.completed) {
+      position: relative;
+      background-color: #F7F5FF;
+      animation: schedCardGlow 1.8s ease-in-out infinite;
+    }
+
+    /* 카드 위를 비스듬히 지나가는 반짝 빛줄기 */
+    .task-card.scheduled-today:not(.completed)::after {
+      content: "";
+      position: absolute;
+      top: -30%;
+      bottom: -30%;
+      left: -55%;
+      width: 40%;
+      z-index: 1;
+      pointer-events: none;
+      background: linear-gradient(90deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.62) 48%,
+        rgba(255, 244, 214, 0.45) 60%,
+        rgba(255, 255, 255, 0) 100%);
+      animation: schedCardSweep 2.6s ease-in-out infinite;
+    }
+
+    .task-card.scheduled-today:not(.completed) .task-sched-badge {
+      background-image: linear-gradient(100deg, #EDE9FE 0%, #FCD34D 50%, #EDE9FE 100%);
+      background-size: 220% 100%;
+      background-repeat: no-repeat;
+      border-color: #F59E0B;
+      color: #4C1D95;
+      animation: schedBadgeTwinkle 1.8s ease-in-out infinite;
+    }
+
+    /* 완료한 카드는 반짝임을 멈추고 차분하게 */
+    .task-card.scheduled-today.completed {
+      animation: none;
+      box-shadow: none;
+    }
+
+    .task-card.scheduled-today.completed::after {
+      content: none;
+      animation: none;
+    }
+
+    .task-card.scheduled-today.completed .task-sched-badge {
+      animation: none;
+      background-image: none;
+      background-color: #D1FAE5;
+      border-color: #6EE7B7;
+      color: #065F46;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .task-card.scheduled-today:not(.completed) {
+        animation: none;
+        border-color: #A78BFA;
+        box-shadow: inset 0 0 0 1px rgba(139, 92, 246, 0.24),
+                    0 0 0 2px rgba(251, 191, 36, 0.30);
+      }
+
+      .task-card.scheduled-today:not(.completed)::after {
+        content: none;
+        animation: none;
+      }
+
+      .task-card.scheduled-today:not(.completed) .task-sched-badge {
+        animation: none;
+        background-image: none;
+        background-color: #FEF3C7;
+      }
+    }
+
     .task-sched-badge {
       font-size: 0.58rem;
       line-height: 1.35;
@@ -1983,7 +2088,7 @@
         titleWrap.className = 'flex flex-col items-start gap-0.5 min-w-0 flex-1';
         const schedBadge = document.createElement('span');
         schedBadge.className = 'task-sched-badge';
-        schedBadge.textContent = '📅 오늘 특별';
+        schedBadge.textContent = '✨ 오늘 특별';
         schedBadge.title = '달력에서 예약해 둔 오늘의 특별 할 일이에요';
         titleWrap.appendChild(titleSpan);
         titleWrap.appendChild(schedBadge);
