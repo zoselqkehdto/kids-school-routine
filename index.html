@@ -771,7 +771,7 @@
 
   <!-- 7-B. 고정 루틴 관리 모달 -->
   <div id="routineModal" class="fixed inset-0 bg-black/60 z-[10012] hidden items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-3xl max-w-3xl w-full p-5 sm:p-6 border-2 border-indigo-200 shadow-2xl space-y-4 my-auto max-h-[92dvh] flex flex-col">
+    <div class="bg-white rounded-3xl max-w-5xl w-full p-5 sm:p-6 border-2 border-indigo-200 shadow-2xl space-y-4 my-auto max-h-[92dvh] flex flex-col">
       <div class="flex items-center justify-between border-b border-indigo-100 pb-3 shrink-0 gap-2">
         <div>
           <h3 class="text-2xl sm:text-3xl text-indigo-950">🗂️ 고정 루틴 관리</h3>
@@ -2313,34 +2313,47 @@
       iconSpan.textContent = routine.icon || '🌟';
 
       const titleSpan = document.createElement('span');
-      titleSpan.className = `flex-1 min-w-0 text-base leading-snug ${isActive ? 'text-slate-900' : 'text-slate-400 line-through'}`;
+      titleSpan.className = `flex-1 min-w-0 text-[0.95rem] sm:text-base leading-snug break-keep ${isActive ? 'text-slate-900' : 'text-slate-400 line-through'}`;
       titleSpan.textContent = routine.title;
 
       const toggleBtn = document.createElement('button');
       toggleBtn.type = 'button';
-      toggleBtn.className = isActive
-        ? 'shrink-0 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm bg-emerald-500 hover:bg-emerald-600 text-white border border-emerald-600'
-        : 'shrink-0 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm bg-white hover:bg-stone-50 text-slate-500 border border-stone-300';
-      toggleBtn.textContent = isActive ? '매일 뜨기 ✓' : '매일 뜨기 ✕';
-      toggleBtn.title = '매일 항상 뜨게 하기 / 그만 뜨게 하기';
+      toggleBtn.setAttribute('role', 'switch');
+      toggleBtn.setAttribute('aria-checked', isActive ? 'true' : 'false');
+      toggleBtn.setAttribute('aria-label', '매일 항상 뜨게 하기');
+      toggleBtn.title = isActive ? '매일 항상 뜸 (누르면 끔)' : '매일 뜨지 않음 (누르면 켬)';
+      toggleBtn.className = `shrink-0 relative w-11 h-6 rounded-full border-2 transition ${
+        isActive ? 'bg-emerald-500 border-emerald-600' : 'bg-stone-200 border-stone-300'
+      }`;
+
+      const knob = document.createElement('span');
+      knob.className = `absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-all ${
+        isActive ? 'left-[1.35rem]' : 'left-0.5'
+      }`;
+      toggleBtn.appendChild(knob);
       toggleBtn.onclick = () => toggleRoutineActive(section.routineKey, routine.id);
 
       const editBtn = document.createElement('button');
       editBtn.type = 'button';
-      editBtn.className = 'shrink-0 w-8 h-8 rounded-full bg-white hover:bg-indigo-100 text-slate-500 hover:text-indigo-700 border border-stone-200 flex items-center justify-center text-sm';
+      editBtn.className = 'shrink-0 w-7 h-7 rounded-full bg-white hover:bg-indigo-100 text-slate-500 hover:text-indigo-700 border border-stone-200 flex items-center justify-center text-xs';
       editBtn.textContent = '✏️';
       editBtn.title = '이름·아이콘 수정';
       editBtn.onclick = () => startEditRoutine(section.routineKey, routine.id);
 
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
-      delBtn.className = 'shrink-0 w-8 h-8 rounded-full bg-white hover:bg-rose-100 text-stone-400 hover:text-rose-600 border border-stone-200 flex items-center justify-center text-sm';
+      delBtn.className = 'shrink-0 w-7 h-7 rounded-full bg-white hover:bg-rose-100 text-stone-400 hover:text-rose-600 border border-stone-200 flex items-center justify-center text-xs';
       delBtn.textContent = '✕';
       delBtn.title = '고정 루틴에서 삭제';
       delBtn.onclick = () => deleteRoutine(section.routineKey, routine.id);
 
+      const toggleLabel = document.createElement('span');
+      toggleLabel.className = 'shrink-0 text-[0.7rem] text-slate-500';
+      toggleLabel.textContent = '매일';
+
       row.appendChild(iconSpan);
       row.appendChild(titleSpan);
+      row.appendChild(toggleLabel);
       row.appendChild(toggleBtn);
       row.appendChild(editBtn);
       row.appendChild(delBtn);
