@@ -1,0 +1,5 @@
+node_modules/
+src.html
+test.js
+test-report.json
+gen_icons.py

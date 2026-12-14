@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>유치원학교 등하원대시보드</title>
+  <meta name="theme-color" content="#FFF7DA" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="등하원" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -271,6 +280,11 @@
             ➕ 할 일
           </button>
 
+          <button onclick="openRoutineModal()" type="button"
+            class="px-3.5 py-2.5 rounded-2xl text-base bg-indigo-50 hover:bg-indigo-100 text-indigo-950 border-2 border-indigo-300 shadow-sm active:scale-95 transition">
+            🗂️ 고정 루틴
+          </button>
+
           <button onclick="openConfirmModal('clearAll')" type="button"
             class="px-3.5 py-2.5 rounded-2xl text-base bg-white hover:bg-rose-50 text-rose-700 border-2 border-rose-200 shadow-sm active:scale-95 transition">
             🗑️ 전체 비우기
@@ -464,6 +478,11 @@
         <input id="addTaskTitleInput" type="text" maxlength="26" placeholder="예: 물통 챙기기, 피아노 연습하기"
           class="w-full text-xl bg-amber-50 border-2 border-amber-200 rounded-2xl px-4 py-3 focus:outline-none focus:border-amber-500"
           onkeydown="if(event.key==='Enter') confirmAddTask()" />
+      </div>
+
+      <div id="addTaskRoutineWrap" class="hidden items-center gap-2 bg-indigo-50/90 border-2 border-indigo-100 rounded-2xl px-3.5 py-2.5">
+        <input id="addTaskAsRoutine" type="checkbox" checked class="w-5 h-5 accent-indigo-600 shrink-0" />
+        <label for="addTaskAsRoutine" class="text-base text-indigo-950 leading-snug">매일 고정 루틴으로도 등록 (내일부터도 자동으로 떠요)</label>
       </div>
 
       <div class="flex justify-end gap-2 pt-2">
@@ -698,7 +717,7 @@
       <div class="flex items-center justify-between border-b border-purple-100 pb-3 shrink-0">
         <div>
           <h3 class="text-2xl sm:text-3xl text-purple-950">🖼️ 우리 아이 등하원 사진첩 (누적 앨범)</h3>
-          <p class="text-sm sm:text-base text-slate-600 mt-0.5">매일 찍은 등원·하원 인증샷이 날짜별로 계속 저장됩니다. (최대 40장 보관)</p>
+          <p class="text-sm sm:text-base text-slate-600 mt-0.5">매일 찍은 등원·하원 인증샷이 날짜별로 계속 저장됩니다. (최대 70장 보관)</p>
         </div>
         <button onclick="closeModal('albumModal')" type="button" class="text-2xl text-slate-400 hover:text-slate-700">✕</button>
       </div>
@@ -718,8 +737,91 @@
         </span>
       </div>
 
+      <!-- 사진 선택 · 카톡 공유 · 삭제 도구 -->
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button id="albumSelectModeBtn" onclick="toggleAlbumSelectionMode()" type="button"
+          class="px-3.5 py-2 rounded-2xl text-sm sm:text-base bg-white hover:bg-purple-50 text-purple-900 border-2 border-purple-200 active:scale-95 transition">
+          ☑️ 선택 모드
+        </button>
+        <button id="albumSelectAllBtn" onclick="toggleAlbumSelectAll()" type="button"
+          class="hidden px-3.5 py-2 rounded-2xl text-sm sm:text-base bg-purple-100 hover:bg-purple-200 text-purple-950 border-2 border-purple-300 active:scale-95 transition">
+          전체 선택
+        </button>
+        <button onclick="shareSelectedAlbumPhotos()" type="button"
+          class="px-3.5 py-2 rounded-2xl text-sm sm:text-base bg-yellow-300 hover:bg-yellow-400 text-stone-900 border-2 border-yellow-400 shadow-sm active:scale-95 transition">
+          💬 카톡·공유 (<span id="albumSelectedCount">0</span>)
+        </button>
+        <button onclick="openConfirmModal('deleteSelectedPhotos')" type="button"
+          class="px-3.5 py-2 rounded-2xl text-sm sm:text-base bg-rose-50 hover:bg-rose-100 text-rose-700 border-2 border-rose-200 active:scale-95 transition">
+          🗑️ 선택 삭제 (<span id="albumSelectedCountForDelete">0</span>)
+        </button>
+        <button onclick="openConfirmModal('deleteAllPhotos')" type="button"
+          class="px-3.5 py-2 rounded-2xl text-sm sm:text-base bg-rose-600 hover:bg-rose-700 text-white border-2 border-rose-700 shadow-sm active:scale-95 transition">
+          🗑️ 전체 삭제
+        </button>
+        <span class="text-xs sm:text-sm text-purple-900 bg-purple-50 px-3 py-1 rounded-full border border-purple-200">
+          📅 10일 지난 사진 자동 정리 (최대 70장 보관)
+        </span>
+      </div>
+
       <!-- 앨범 그리드 -->
       <div id="albumGridContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 overflow-y-auto pr-1 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- 7-B. 고정 루틴 관리 모달 -->
+  <div id="routineModal" class="fixed inset-0 bg-black/60 z-[10012] hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-3xl w-full p-5 sm:p-6 border-2 border-indigo-200 shadow-2xl space-y-4 my-auto max-h-[92dvh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-indigo-100 pb-3 shrink-0 gap-2">
+        <div>
+          <h3 class="text-2xl sm:text-3xl text-indigo-950">🗂️ 고정 루틴 관리</h3>
+          <p class="text-sm sm:text-base text-slate-600 mt-0.5">매일 자동으로 뜰 항목을 직접 고르고, 추가·수정·삭제할 수 있어요. 체크를 끄면 그날 보드에서 빠지고 다시 켜면 바로 나타나요.</p>
+        </div>
+        <button onclick="closeModal('routineModal')" type="button" class="text-2xl text-slate-400 hover:text-slate-700 shrink-0">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto pr-1 flex-1">
+        <section class="bg-amber-50/60 border-2 border-amber-200 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-lg text-amber-950">🌅 학교·유치원 가기 전</h4>
+            <span id="routineMorningCount" class="text-xs sm:text-sm text-amber-900 bg-white px-2.5 py-0.5 rounded-full border border-amber-200">0개 고정</span>
+          </div>
+          <div id="routineMorningList" class="space-y-2"></div>
+        </section>
+
+        <section class="bg-emerald-50/60 border-2 border-emerald-200 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-lg text-emerald-950">🎒 하원·하교 후</h4>
+            <span id="routineAfternoonCount" class="text-xs sm:text-sm text-emerald-900 bg-white px-2.5 py-0.5 rounded-full border border-emerald-200">0개 고정</span>
+          </div>
+          <div id="routineAfternoonList" class="space-y-2"></div>
+        </section>
+      </div>
+
+      <div class="border-t-2 border-stone-200 pt-3 space-y-3 shrink-0 bg-stone-50/70 -mx-1 px-3 pb-1 rounded-2xl">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h4 id="routineFormTitle" class="text-lg text-slate-900">➕ 새 고정 루틴 추가</h4>
+          <button id="routineEditCancelBtn" onclick="cancelRoutineEdit()" type="button"
+            class="hidden px-3 py-1.5 rounded-xl text-sm bg-white text-slate-600 border border-stone-300">수정 취소</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <select id="routineSectionSelect" class="text-base bg-white border-2 border-[#E7E2D8] rounded-2xl px-3 py-2.5">
+            <option value="routineMorning">🌅 학교·유치원 가기 전</option>
+            <option value="routineAfternoon">🎒 하원·하교 후</option>
+          </select>
+          <input id="routineTitleInput" type="text" maxlength="26" placeholder="예: 물통 챙기기, 피아노 연습"
+            class="text-base bg-white border-2 border-[#E7E2D8] rounded-2xl px-3 py-2.5 focus:outline-none focus:border-indigo-400"
+            onkeydown="if(event.key==='Enter') saveRoutineFromForm()" />
+        </div>
+        <div>
+          <div class="text-sm text-slate-600 mb-1">아이콘 고르기</div>
+          <div id="routineIconPickerGrid" class="grid grid-cols-9 gap-1.5"></div>
+        </div>
+        <button onclick="saveRoutineFromForm()" type="button"
+          class="w-full py-3 rounded-2xl text-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm active:scale-95 transition">
+          고정 루틴 저장하기
+        </button>
+      </div>
     </div>
   </div>
 
@@ -739,7 +841,15 @@
 
   <script>
     const STORAGE_KEY = 'kindergarten_school_dashboard_v6';
-    const MAX_ALBUM_PHOTOS = 40;
+    const MAX_ALBUM_PHOTOS = 70;
+    const ALBUM_MAX_AGE_DAYS = 10;
+    const ALBUM_MAX_AGE_MS = ALBUM_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
+
+    /* 고정 루틴 섹션 정의 (평일 보드 전용) */
+    const ROUTINE_SECTIONS = [
+      { routineKey: 'routineMorning', listKey: 'morningTasks', label: '🌅 학교·유치원 가기 전' },
+      { routineKey: 'routineAfternoon', listKey: 'afternoonTasks', label: '🎒 하원·하교 후' }
+    ];
 
     const DEFAULT_MORNING_TASKS = [
       { id: 'm1', icon: '💦', title: '세수하기', done: false },
@@ -813,6 +923,8 @@
       afternoonTasks: cloneList(DEFAULT_AFTERNOON_TASKS),
       outdoorTasks: cloneList(DEFAULT_OUTDOOR_TASKS),
       indoorTasks: cloneList(DEFAULT_INDOOR_TASKS),
+      routineMorning: cloneList(DEFAULT_MORNING_TASKS).map(t => ({ id: t.id, icon: t.icon, title: t.title, active: true })),
+      routineAfternoon: cloneList(DEFAULT_AFTERNOON_TASKS).map(t => ({ id: t.id, icon: t.icon, title: t.title, active: true })),
       photos: { morning: '', afternoon: '' },
       albumPhotos: [], // { id, type, dateKey, dateLabel, timeLabel, summary, dataUrl }
       alarms: [
@@ -826,6 +938,11 @@
     let currentCertDataUrl = '';
     let currentCertFilename = '';
     let albumFilter = 'all';
+    let albumSelectMode = false;
+    const albumSelection = new Set();
+    let selectedRoutineIcon = '🌟';
+    let editingRoutineKey = null;
+    let editingRoutineId = null;
     let wakeLockSentinel = null;
     let isWakeLockDesired = true;
     let isWakeLockActive = false;
@@ -842,7 +959,9 @@
       }
 
       if (state.lastResetDate !== todayKey) {
-        // 모든 평일·주말 할 일의 완료 체크(done)를 false로 초기화 (별·소원·앨범·항목구성은 유지)
+        // 평일 보드는 [매일 항상 뜨기]로 고른 고정 루틴만 남기고 새로 구성한 뒤, 모든 완료 체크(done)를 false로 초기화
+        syncBoardWithRoutines('routineMorning', false);
+        syncBoardWithRoutines('routineAfternoon', false);
         ['morningTasks', 'afternoonTasks', 'outdoorTasks', 'indoorTasks'].forEach(listKey => {
           if (Array.isArray(state[listKey])) {
             state[listKey].forEach(item => {
@@ -863,11 +982,117 @@
       return false;
     }
 
+    /* ================= 고정 루틴(매일 항상 뜨는 항목) 관리 ================= */
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function buildRoutineFromTasks(tasks) {
+      return (Array.isArray(tasks) ? tasks : []).map(t => ({
+        id: t.id,
+        icon: t.icon || '🌟',
+        title: t.title || '',
+        active: true
+      }));
+    }
+
+    function normalizeRoutineList(list, fallbackTasks) {
+      const base = Array.isArray(list) ? list : buildRoutineFromTasks(fallbackTasks);
+      return base
+        .filter(r => r && r.title)
+        .map(r => ({
+          id: r.id || 't_' + Math.random().toString(36).slice(2, 9),
+          icon: r.icon || '🌟',
+          title: r.title,
+          active: r.active !== false
+        }));
+    }
+
+    function getRoutineSection(routineKey) {
+      return ROUTINE_SECTIONS.find(s => s.routineKey === routineKey) || null;
+    }
+
+    function getRoutineList(routineKey) {
+      if (!Array.isArray(state[routineKey])) state[routineKey] = [];
+      return state[routineKey];
+    }
+
+    /* 보드 목록을 [활성 고정 루틴] + [오늘 추가한 1회성 항목]으로 다시 구성 (done 상태는 유지) */
+    function syncBoardWithRoutines(routineKey, keepOneOff = true) {
+      const section = getRoutineSection(routineKey);
+      if (!section) return;
+      const routines = getRoutineList(routineKey);
+      const current = Array.isArray(state[section.listKey]) ? state[section.listKey] : [];
+      const doneMap = new Map();
+      current.forEach(t => doneMap.set(t.id, !!t.done));
+
+      const routineIds = new Set(routines.map(r => r.id));
+      const extras = keepOneOff ? current.filter(t => !routineIds.has(t.id)) : [];
+
+      const next = routines
+        .filter(r => r.active !== false)
+        .map(r => ({ id: r.id, icon: r.icon, title: r.title, done: doneMap.get(r.id) || false }));
+
+      state[section.listKey] = [...next, ...extras];
+    }
+
+    /* ================= 사진첩 보관 기간(10일) 관리 ================= */
+    function getPhotoTimestamp(photo) {
+      if (!photo) return 0;
+      if (typeof photo.timestamp === 'number' && photo.timestamp > 0) return photo.timestamp;
+      const idMatch = typeof photo.id === 'string' ? photo.id.match(/^alb_(\d{10,})/) : null;
+      if (idMatch) return Number(idMatch[1]);
+      if (photo.dateKey) {
+        const parts = String(photo.dateKey).split('-').map(Number);
+        const extra = typeof photo.timeLabel === 'string' ? photo.timeLabel.split(':').map(Number) : [0, 0];
+        if (parts.length === 3 && parts.every(n => !Number.isNaN(n))) {
+          return new Date(parts[0], parts[1] - 1, parts[2], extra[0] || 0, extra[1] || 0).getTime();
+        }
+      }
+      return Date.now();
+    }
+
+    function normalizeAlbumPhotos(list) {
+      const arr = Array.isArray(list) ? list : [];
+      const withTs = arr
+        .filter(p => p && p.dataUrl)
+        .map(p => ({ ...p, timestamp: getPhotoTimestamp(p) }))
+        .sort((a, b) => b.timestamp - a.timestamp);
+      return withTs.slice(0, MAX_ALBUM_PHOTOS);
+    }
+
+    function purgeExpiredAlbumPhotos(showNotice = false) {
+      if (!Array.isArray(state.albumPhotos)) state.albumPhotos = [];
+      const now = Date.now();
+      const before = state.albumPhotos.length;
+      state.albumPhotos = state.albumPhotos.filter(p => {
+        const ts = getPhotoTimestamp(p);
+        return ts > 0 && (now - ts) <= ALBUM_MAX_AGE_MS;
+      });
+      const removed = before - state.albumPhotos.length;
+      if (removed > 0) {
+        Array.from(albumSelection).forEach(id => {
+          if (!state.albumPhotos.some(p => p.id === id)) albumSelection.delete(id);
+        });
+        if (showNotice) {
+          showToast(`📅 ${ALBUM_MAX_AGE_DAYS}일이 지난 사진 ${removed}장을 자동으로 정리했어요.`);
+        }
+      }
+      return removed;
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('kindergarten_school_dashboard_v5');
         if (raw) {
           const parsed = JSON.parse(raw);
+          const savedRoutineMorning = Array.isArray(parsed.routineMorning) ? parsed.routineMorning : null;
+          const savedRoutineAfternoon = Array.isArray(parsed.routineAfternoon) ? parsed.routineAfternoon : null;
           state = {
             ...state,
             ...parsed,
@@ -881,12 +1106,25 @@
           if (!Array.isArray(state.alarms)) state.alarms = [];
           if (!Array.isArray(state.wishHistory)) state.wishHistory = [];
           if (!Array.isArray(state.albumPhotos)) state.albumPhotos = [];
+
+          // 기존 사용자 데이터 이전: 지금 보드에 보이는 평일 항목을 그대로 고정 루틴으로 승격
+          state.routineMorning = savedRoutineMorning || buildRoutineFromTasks(state.morningTasks);
+          state.routineAfternoon = savedRoutineAfternoon || buildRoutineFromTasks(state.afternoonTasks);
         }
       } catch (e) {
         console.warn('저장된 데이터 불러오기 오류:', e);
       }
 
-      // 앱 로드 시 날짜가 바뀌었으면 즉시 할 일 완료 체크 리셋
+      state.routineMorning = normalizeRoutineList(state.routineMorning, state.morningTasks);
+      state.routineAfternoon = normalizeRoutineList(state.routineAfternoon, state.afternoonTasks);
+      state.albumPhotos = normalizeAlbumPhotos(state.albumPhotos);
+
+      // 10일이 지난 사진은 앱을 열 때 바로 정리
+      purgeExpiredAlbumPhotos(false);
+
+      // 고정 루틴과 오늘 보드를 맞춘 뒤, 날짜가 바뀌었으면 완료 체크 리셋
+      syncBoardWithRoutines('routineMorning', true);
+      syncBoardWithRoutines('routineAfternoon', true);
       checkAndPerformDailyReset(true);
     }
 
@@ -894,15 +1132,15 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
-        // 용량 초과 시 가장 오래된 앨범 사진부터 정리 후 재시도
-        if (Array.isArray(state.albumPhotos) && state.albumPhotos.length > 5) {
-          state.albumPhotos = state.albumPhotos.slice(0, Math.max(5, state.albumPhotos.length - 5));
+        // 용량 초과 시 가장 오래된 앨범 사진부터 5장씩 줄여가며 재시도
+        while (Array.isArray(state.albumPhotos) && state.albumPhotos.length > 0) {
+          state.albumPhotos = state.albumPhotos.slice(0, Math.max(0, state.albumPhotos.length - 5));
           try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          } catch (e2) {
-            console.warn('로컬 저장 용량 한계:', e2);
-          }
+            return;
+          } catch (e2) {}
         }
+        console.warn('로컬 저장 용량 한계:', e);
       }
     }
 
@@ -1283,9 +1521,15 @@
 
     function deleteSingleTask(listKey, taskId) {
       state[listKey] = state[listKey].filter(t => t.id !== taskId);
+      // 평일 보드에서 지우면 고정 루틴에서도 함께 제거 (내일 다시 나타나지 않도록)
+      const section = ROUTINE_SECTIONS.find(s => s.listKey === listKey);
+      if (section) {
+        state[section.routineKey] = getRoutineList(section.routineKey).filter(r => r.id !== taskId);
+      }
       saveState();
       renderAllBoards();
-      showToast('항목을 삭제했어요.');
+      if (section) renderRoutineManager();
+      showToast(section ? '항목을 삭제했어요. 고정 루틴에서도 함께 지웠어요.' : '항목을 삭제했어요.');
     }
 
     function pickRandomWeekendActivity() {
@@ -1310,6 +1554,45 @@
       const okBtn = document.getElementById('confirmModalOkBtn');
       const tabName = state.mode === 'weekday' ? '평일 할 일' : '주말 할 일';
 
+      if (actionType === 'deleteAllPhotos') {
+        const total = state.albumPhotos.length;
+        titleEl.textContent = '🗑️ 사진첩 전체 삭제';
+        descEl.textContent = total > 0
+          ? `사진첩에 저장된 사진 ${total}장을 모두 지울까요? (기기에 저장해 둔 파일은 그대로 남아요)`
+          : '사진첩에 저장된 사진이 없어요.';
+        okBtn.textContent = '전체 삭제';
+        okBtn.className = 'px-5 py-2.5 rounded-2xl text-lg bg-rose-500 text-white';
+        okBtn.onclick = () => {
+          state.albumPhotos = [];
+          state.photos = { morning: '', afternoon: '' };
+          albumSelection.clear();
+          albumSelectMode = false;
+          saveState();
+          renderAllBoards();
+          renderAlbumGrid();
+          closeModal('confirmModal');
+          showToast('🗑️ 사진첩을 모두 비웠어요.');
+        };
+        openModal('confirmModal');
+        return;
+      }
+
+      if (actionType === 'deleteSelectedPhotos') {
+        const ids = Array.from(albumSelection).filter(id => state.albumPhotos.some(p => p.id === id));
+        titleEl.textContent = '🗑️ 선택한 사진 삭제';
+        descEl.textContent = ids.length > 0
+          ? `선택한 사진 ${ids.length}장을 지울까요? (기기에 저장해 둔 파일은 그대로 남아요)`
+          : '먼저 선택 모드에서 지울 사진을 골라 주세요!';
+        okBtn.textContent = ids.length > 0 ? '선택 삭제' : '확인';
+        okBtn.className = 'px-5 py-2.5 rounded-2xl text-lg bg-rose-500 text-white';
+        okBtn.onclick = () => {
+          if (ids.length > 0) deleteAlbumPhotosByIds(ids);
+          closeModal('confirmModal');
+        };
+        openModal('confirmModal');
+        return;
+      }
+
       if (actionType === 'clearAll') {
         titleEl.textContent = `🗑️ ${tabName} 전체 비우기`;
         descEl.textContent = `현재 보고 있는 [${tabName}] 목록을 모두 비울까요? (언제든 '기본항목 복원'으로 되돌릴 수 있어요)`;
@@ -1319,12 +1602,16 @@
           if (state.mode === 'weekday') {
             state.morningTasks = [];
             state.afternoonTasks = [];
+            // 목록은 고정 루틴에 그대로 남겨두고 '매일 뜨기'만 꺼서 언제든 다시 켜서 쓸 수 있게 함
+            getRoutineList('routineMorning').forEach(r => { r.active = false; });
+            getRoutineList('routineAfternoon').forEach(r => { r.active = false; });
           } else {
             state.outdoorTasks = [];
             state.indoorTasks = [];
           }
           saveState();
           renderAllBoards();
+          if (state.mode === 'weekday') renderRoutineManager();
           closeModal('confirmModal');
           showToast(`🗑️ ${tabName} 목록을 모두 비웠어요.`);
         };
@@ -1335,8 +1622,13 @@
         okBtn.className = 'px-5 py-2.5 rounded-2xl text-lg bg-indigo-600 text-white';
         okBtn.onclick = () => {
           if (state.mode === 'weekday') {
+            state.routineMorning = mergeDefaultRoutines(getRoutineList('routineMorning'), DEFAULT_MORNING_TASKS);
+            state.routineAfternoon = mergeDefaultRoutines(getRoutineList('routineAfternoon'), DEFAULT_AFTERNOON_TASKS);
+            syncBoardWithRoutines('routineMorning', false);
+            syncBoardWithRoutines('routineAfternoon', false);
             state.morningTasks = cloneList(DEFAULT_MORNING_TASKS);
             state.afternoonTasks = cloneList(DEFAULT_AFTERNOON_TASKS);
+            renderRoutineManager();
           } else {
             state.outdoorTasks = cloneList(DEFAULT_OUTDOOR_TASKS);
             state.indoorTasks = cloneList(DEFAULT_INDOOR_TASKS);
@@ -1348,6 +1640,22 @@
         };
       }
       openModal('confirmModal');
+    }
+
+    function mergeDefaultRoutines(currentRoutines, defaultTasks) {
+      const existingById = new Map((currentRoutines || []).map(r => [r.id, r]));
+      const defaults = defaultTasks.map(t => {
+        const found = existingById.get(t.id);
+        return {
+          id: t.id,
+          icon: (found && found.icon) || t.icon,
+          title: (found && found.title) || t.title,
+          active: true
+        };
+      });
+      const defaultIds = new Set(defaultTasks.map(t => t.id));
+      const customs = (currentRoutines || []).filter(r => !defaultIds.has(r.id));
+      return [...defaults, ...customs];
     }
 
     /* ================= 할 일 추가 모달 ================= */
@@ -1388,6 +1696,18 @@
       }
 
       renderIconPicker();
+
+      const routineWrap = document.getElementById('addTaskRoutineWrap');
+      const asRoutineCheckbox = document.getElementById('addTaskAsRoutine');
+      if (state.mode === 'weekday') {
+        routineWrap.classList.remove('hidden');
+        routineWrap.classList.add('flex');
+        if (asRoutineCheckbox) asRoutineCheckbox.checked = true;
+      } else {
+        routineWrap.classList.add('hidden');
+        routineWrap.classList.remove('flex');
+      }
+
       document.getElementById('addTaskTitleInput').value = '';
       openModal('addTaskModal');
       setTimeout(() => document.getElementById('addTaskTitleInput').focus(), 60);
@@ -1400,16 +1720,32 @@
         showToast('할 일 이름을 입력해 주세요!');
         return;
       }
-      state[listKey].push({
+      const newTask = {
         id: 't_' + Date.now(),
         icon: selectedNewIcon,
         title,
         done: false
-      });
+      };
+      state[listKey].push(newTask);
+
+      // 평일 항목이면 고정 루틴에도 함께 등록 (체크된 경우)
+      const routineSection = ROUTINE_SECTIONS.find(s => s.listKey === listKey);
+      const asRoutineCheckbox = document.getElementById('addTaskAsRoutine');
+      const addAsRoutine = !!(routineSection && asRoutineCheckbox && asRoutineCheckbox.checked);
+      if (addAsRoutine) {
+        getRoutineList(routineSection.routineKey).push({
+          id: newTask.id,
+          icon: newTask.icon,
+          title: newTask.title,
+          active: true
+        });
+        renderRoutineManager();
+      }
+
       saveState();
       renderAllBoards();
       closeModal('addTaskModal');
-      showToast(`✨ "${title}" 항목이 추가되었어요!`);
+      showToast(addAsRoutine ? `✨ "${title}" 항목을 매일 뜨는 고정 루틴으로 추가했어요!` : `✨ "${title}" 항목이 추가되었어요!`);
     }
 
     /* ================= 아이 이름 & 날씨 & 응원 문구 ================= */
@@ -1739,7 +2075,8 @@
       // 최근 썸네일 갱신
       state.photos[currentCameraType] = currentCertDataUrl;
 
-      // 누적 사진첩(albumPhotos) 맨 앞에 계속 추가 (최대 40장 유지)
+      // 누적 사진첩(albumPhotos) 맨 앞에 계속 추가 (10일 지난 사진은 자동 정리, 최대 70장 유지)
+      purgeExpiredAlbumPhotos(false);
       state.albumPhotos.unshift({
         id: 'alb_' + Date.now(),
         type: currentCameraType,
@@ -1748,7 +2085,8 @@
         timeLabel,
         summary,
         filename: currentCertFilename,
-        dataUrl: currentCertDataUrl
+        dataUrl: currentCertDataUrl,
+        timestamp: Date.now()
       });
       if (state.albumPhotos.length > MAX_ALBUM_PHOTOS) {
         state.albumPhotos = state.albumPhotos.slice(0, MAX_ALBUM_PHOTOS);
@@ -1901,8 +2239,212 @@
       }
     }
 
+    /* ================= 고정 루틴 관리 모달 ================= */
+    function openRoutineModal() {
+      editingRoutineKey = null;
+      editingRoutineId = null;
+      selectedRoutineIcon = '🌟';
+      document.getElementById('routineSectionSelect').value = 'routineMorning';
+      document.getElementById('routineTitleInput').value = '';
+      document.getElementById('routineFormTitle').textContent = '➕ 새 고정 루틴 추가';
+      document.getElementById('routineEditCancelBtn').classList.add('hidden');
+      renderRoutineIconPicker();
+      renderRoutineManager();
+      openModal('routineModal');
+    }
+
+    function renderRoutineIconPicker() {
+      const grid = document.getElementById('routineIconPickerGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      ICON_CHOICES.forEach(ic => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = ic;
+        btn.className = `text-xl py-1.5 rounded-lg border-2 transition ${
+          ic === selectedRoutineIcon ? 'bg-indigo-100 border-indigo-500 scale-105' : 'bg-white border-stone-200'
+        }`;
+        btn.onclick = () => {
+          selectedRoutineIcon = ic;
+          renderRoutineIconPicker();
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderRoutineManager() {
+      ROUTINE_SECTIONS.forEach(section => {
+        const isMorning = section.routineKey === 'routineMorning';
+        const container = document.getElementById(isMorning ? 'routineMorningList' : 'routineAfternoonList');
+        const countEl = document.getElementById(isMorning ? 'routineMorningCount' : 'routineAfternoonCount');
+        if (!container) return;
+
+        const routines = getRoutineList(section.routineKey);
+        container.innerHTML = '';
+
+        if (routines.length === 0) {
+          container.innerHTML = `
+            <div class="text-center py-5 px-3 rounded-xl bg-white/70 border-2 border-dashed border-stone-300 text-slate-500 text-sm sm:text-base">
+              등록된 고정 루틴이 없어요.<br/>아래에서 새 루틴을 추가해 보세요!
+            </div>
+          `;
+        } else {
+          routines.forEach(routine => {
+            container.appendChild(createRoutineRow(section, routine));
+          });
+        }
+
+        if (countEl) {
+          const activeCount = routines.filter(r => r.active !== false).length;
+          countEl.textContent = `${activeCount} / ${routines.length}개 고정`;
+        }
+      });
+    }
+
+    function createRoutineRow(section, routine) {
+      const isActive = routine.active !== false;
+      const row = document.createElement('div');
+      row.className = `flex items-center gap-1.5 p-2 rounded-2xl border-2 ${
+        isActive ? 'bg-white border-indigo-200' : 'bg-stone-100 border-stone-200'
+      }`;
+
+      const iconSpan = document.createElement('span');
+      iconSpan.className = 'text-xl shrink-0';
+      iconSpan.textContent = routine.icon || '🌟';
+
+      const titleSpan = document.createElement('span');
+      titleSpan.className = `flex-1 min-w-0 text-base leading-snug ${isActive ? 'text-slate-900' : 'text-slate-400 line-through'}`;
+      titleSpan.textContent = routine.title;
+
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.className = isActive
+        ? 'shrink-0 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm bg-emerald-500 hover:bg-emerald-600 text-white border border-emerald-600'
+        : 'shrink-0 px-2.5 py-1.5 rounded-xl text-xs sm:text-sm bg-white hover:bg-stone-50 text-slate-500 border border-stone-300';
+      toggleBtn.textContent = isActive ? '매일 뜨기 ✓' : '매일 뜨기 ✕';
+      toggleBtn.title = '매일 항상 뜨게 하기 / 그만 뜨게 하기';
+      toggleBtn.onclick = () => toggleRoutineActive(section.routineKey, routine.id);
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'shrink-0 w-8 h-8 rounded-full bg-white hover:bg-indigo-100 text-slate-500 hover:text-indigo-700 border border-stone-200 flex items-center justify-center text-sm';
+      editBtn.textContent = '✏️';
+      editBtn.title = '이름·아이콘 수정';
+      editBtn.onclick = () => startEditRoutine(section.routineKey, routine.id);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'shrink-0 w-8 h-8 rounded-full bg-white hover:bg-rose-100 text-stone-400 hover:text-rose-600 border border-stone-200 flex items-center justify-center text-sm';
+      delBtn.textContent = '✕';
+      delBtn.title = '고정 루틴에서 삭제';
+      delBtn.onclick = () => deleteRoutine(section.routineKey, routine.id);
+
+      row.appendChild(iconSpan);
+      row.appendChild(titleSpan);
+      row.appendChild(toggleBtn);
+      row.appendChild(editBtn);
+      row.appendChild(delBtn);
+      return row;
+    }
+
+    function toggleRoutineActive(routineKey, routineId) {
+      const target = getRoutineList(routineKey).find(r => r.id === routineId);
+      if (!target) return;
+      target.active = target.active === false;
+      syncBoardWithRoutines(routineKey, true);
+      saveState();
+      renderAllBoards();
+      renderRoutineManager();
+      showToast(target.active
+        ? `✅ "${target.title}" 매일 뜨기 ON`
+        : `⏸️ "${target.title}" 매일 뜨기 OFF (오늘 보드에서도 빠졌어요)`);
+    }
+
+    function startEditRoutine(routineKey, routineId) {
+      const target = getRoutineList(routineKey).find(r => r.id === routineId);
+      if (!target) return;
+      editingRoutineKey = routineKey;
+      editingRoutineId = routineId;
+      selectedRoutineIcon = target.icon || '🌟';
+      document.getElementById('routineSectionSelect').value = routineKey;
+      document.getElementById('routineTitleInput').value = target.title;
+      document.getElementById('routineFormTitle').textContent = '✏️ 고정 루틴 수정';
+      document.getElementById('routineEditCancelBtn').classList.remove('hidden');
+      renderRoutineIconPicker();
+      const input = document.getElementById('routineTitleInput');
+      if (input && input.focus) input.focus();
+    }
+
+    function cancelRoutineEdit() {
+      editingRoutineKey = null;
+      editingRoutineId = null;
+      selectedRoutineIcon = '🌟';
+      document.getElementById('routineTitleInput').value = '';
+      document.getElementById('routineFormTitle').textContent = '➕ 새 고정 루틴 추가';
+      document.getElementById('routineEditCancelBtn').classList.add('hidden');
+      renderRoutineIconPicker();
+    }
+
+    function saveRoutineFromForm() {
+      const routineKey = document.getElementById('routineSectionSelect').value;
+      const title = document.getElementById('routineTitleInput').value.trim();
+      if (!getRoutineSection(routineKey)) return;
+      if (!title) {
+        showToast('루틴 이름을 입력해 주세요!');
+        return;
+      }
+
+      if (editingRoutineId) {
+        const editKey = editingRoutineKey || routineKey;
+        const target = getRoutineList(editKey).find(r => r.id === editingRoutineId);
+        if (target) {
+          target.title = title;
+          target.icon = selectedRoutineIcon;
+        }
+        syncBoardWithRoutines(editKey, true);
+        showToast(`✏️ "${title}" 루틴을 수정했어요.`);
+      } else {
+        getRoutineList(routineKey).push({
+          id: 'rt_' + Date.now(),
+          icon: selectedRoutineIcon,
+          title,
+          active: true
+        });
+        syncBoardWithRoutines(routineKey, true);
+        showToast(`✅ "${title}" 고정 루틴에 추가했어요!`);
+      }
+
+      cancelRoutineEdit();
+      saveState();
+      renderAllBoards();
+      renderRoutineManager();
+    }
+
+    function deleteRoutine(routineKey, routineId) {
+      const target = getRoutineList(routineKey).find(r => r.id === routineId);
+      if (!target) return;
+      const section = getRoutineSection(routineKey);
+      state[routineKey] = getRoutineList(routineKey).filter(r => r.id !== routineId);
+      // 보드에 남아 있는 같은 항목도 함께 제거 (1회성 항목으로 남지 않도록)
+      if (section) {
+        state[section.listKey] = (state[section.listKey] || []).filter(t => t.id !== routineId);
+      }
+      syncBoardWithRoutines(routineKey, true);
+      if (editingRoutineId === routineId) cancelRoutineEdit();
+      saveState();
+      renderAllBoards();
+      renderRoutineManager();
+      showToast(`🗑️ "${target.title}" 고정 루틴을 삭제했어요.`);
+    }
+
     /* ================= 누적 사진첩(갤러리) 모달 로직 ================= */
     function openAlbumModal() {
+      const removed = purgeExpiredAlbumPhotos(true);
+      if (removed > 0) {
+        saveState();
+        renderAllBoards();
+      }
+      if (!albumSelectMode) albumSelection.clear();
       renderAlbumGrid();
       openModal('albumModal');
     }
@@ -1926,14 +2468,75 @@
       renderAlbumGrid();
     }
 
-    function renderAlbumGrid() {
-      const container = document.getElementById('albumGridContainer');
-      const filtered = state.albumPhotos.filter(item => {
+    function getFilteredAlbumPhotos() {
+      return state.albumPhotos.filter(item => {
         if (albumFilter === 'all') return true;
         return item.type === albumFilter;
       });
+    }
+
+    function toggleAlbumSelectionMode() {
+      albumSelectMode = !albumSelectMode;
+      if (!albumSelectMode) albumSelection.clear();
+      renderAlbumGrid();
+    }
+
+    function toggleAlbumPhotoSelection(photoId) {
+      if (albumSelection.has(photoId)) albumSelection.delete(photoId);
+      else albumSelection.add(photoId);
+      renderAlbumGrid();
+    }
+
+    function toggleAlbumSelectAll() {
+      const filtered = getFilteredAlbumPhotos();
+      if (filtered.length === 0) return;
+      const allSelected = filtered.every(p => albumSelection.has(p.id));
+      if (allSelected) filtered.forEach(p => albumSelection.delete(p.id));
+      else filtered.forEach(p => albumSelection.add(p.id));
+      renderAlbumGrid();
+    }
+
+    function updateAlbumSelectionUI() {
+      const filtered = getFilteredAlbumPhotos();
+      const allSelected = filtered.length > 0 && filtered.every(p => albumSelection.has(p.id));
+      const countEl = document.getElementById('albumSelectedCount');
+      const countDelEl = document.getElementById('albumSelectedCountForDelete');
+      const modeBtn = document.getElementById('albumSelectModeBtn');
+      const allBtn = document.getElementById('albumSelectAllBtn');
+
+      if (countEl) countEl.textContent = String(albumSelection.size);
+      if (countDelEl) countDelEl.textContent = String(albumSelection.size);
+
+      if (modeBtn) {
+        modeBtn.textContent = albumSelectMode ? '✖️ 선택 끝내기' : '☑️ 선택 모드';
+        modeBtn.className = albumSelectMode
+          ? 'px-3.5 py-2 rounded-2xl text-sm sm:text-base bg-purple-600 hover:bg-purple-700 text-white border-2 border-purple-700 shadow-sm active:scale-95 transition'
+          : 'px-3.5 py-2 rounded-2xl text-sm sm:text-base bg-white hover:bg-purple-50 text-purple-900 border-2 border-purple-200 active:scale-95 transition';
+      }
+
+      if (allBtn) {
+        if (albumSelectMode && filtered.length > 0) {
+          allBtn.classList.remove('hidden');
+          allBtn.classList.add('inline-block');
+          allBtn.textContent = allSelected ? '전체 선택 해제' : '전체 선택';
+        } else {
+          allBtn.classList.add('hidden');
+          allBtn.classList.remove('inline-block');
+        }
+      }
+    }
+
+    function renderAlbumGrid() {
+      const container = document.getElementById('albumGridContainer');
+      const filtered = getFilteredAlbumPhotos();
 
       document.getElementById('albumCountLabel').textContent = `총 ${filtered.length}장 저장됨`;
+
+      // 지워진 사진은 선택 목록에서도 정리
+      Array.from(albumSelection).forEach(id => {
+        if (!state.albumPhotos.some(p => p.id === id)) albumSelection.delete(id);
+      });
+
       container.innerHTML = '';
 
       if (filtered.length === 0) {
@@ -1942,48 +2545,144 @@
             아직 저장된 인증샷이 없어요!<br/>평일 탭에서 <strong>📸 등원사진</strong>이나 <strong>📷 하원사진</strong>을 찍으면 이곳과 기기에 자동으로 차곡차곡 저장됩니다.
           </div>
         `;
+        updateAlbumSelectionUI();
         return;
       }
 
       filtered.forEach(item => {
+        const selected = albumSelection.has(item.id);
         const card = document.createElement('div');
-        card.className = 'rounded-2xl border-2 border-[#E7E2D8] bg-[#FDFBF7] overflow-hidden shadow-sm flex flex-col';
+        card.className = `rounded-2xl border-2 bg-[#FDFBF7] overflow-hidden shadow-sm flex flex-col ${
+          selected ? 'border-purple-500 ring-2 ring-purple-200' : 'border-[#E7E2D8]'
+        }`;
 
         const badgeClass = item.type === 'morning'
           ? 'bg-sky-100 text-sky-900 border-sky-200'
           : 'bg-emerald-100 text-emerald-900 border-emerald-200';
         const badgeText = item.type === 'morning' ? '🌅 등원·등교샷' : '🎒 하원·하교샷';
+        const dateLine = `${escapeHtml(item.dateLabel || item.dateKey || '')} · ${escapeHtml(item.timeLabel || '')}`;
 
         card.innerHTML = `
-          <div class="relative aspect-[4/3] bg-stone-100 cursor-pointer" onclick="openAlbumPhotoPreview('${item.id}')">
-            <img src="${item.dataUrl}" alt="${badgeText}" class="w-full h-full object-cover" />
+          <div class="album-photo-hit relative aspect-[4/3] bg-stone-100 cursor-pointer">
+            <img src="${escapeHtml(item.dataUrl)}" alt="${badgeText}" class="w-full h-full object-cover" />
             <span class="absolute top-2 left-2 px-2.5 py-1 rounded-full text-xs border ${badgeClass}">
               ${badgeText}
             </span>
+            ${albumSelectMode ? `<span class="absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center text-lg border-2 shadow-sm ${
+              selected ? 'bg-purple-600 border-purple-700 text-white' : 'bg-white/95 border-stone-300 text-transparent'
+            }">✓</span>` : ''}
           </div>
           <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
             <div>
-              <div class="text-base text-slate-900">${item.dateLabel} · ${item.timeLabel}</div>
-              <div class="text-sm text-slate-500">${item.summary || ''}</div>
+              <div class="text-base text-slate-900">${dateLine}</div>
+              <div class="text-sm text-slate-500">${escapeHtml(item.summary || '')}</div>
             </div>
             <div class="grid grid-cols-3 gap-1.5 pt-1">
-              <button type="button" onclick="downloadAlbumPhoto('${item.id}')"
+              <button type="button" data-album-action="save"
                 class="py-1.5 px-2 rounded-xl text-xs sm:text-sm bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-300">
                 💾 파일저장
               </button>
-              <button type="button" onclick="shareAlbumPhoto('${item.id}')"
+              <button type="button" data-album-action="share"
                 class="py-1.5 px-2 rounded-xl text-xs sm:text-sm bg-yellow-200 hover:bg-yellow-300 text-stone-900 border border-yellow-400">
                 💬 카톡공유
               </button>
-              <button type="button" onclick="deleteAlbumPhoto('${item.id}')"
+              <button type="button" data-album-action="delete"
                 class="py-1.5 px-2 rounded-xl text-xs sm:text-sm bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200">
                 🗑️ 삭제
               </button>
             </div>
           </div>
         `;
+
+        const hit = card.querySelector('.album-photo-hit');
+        if (hit) {
+          hit.onclick = () => {
+            if (albumSelectMode) toggleAlbumPhotoSelection(item.id);
+            else openAlbumPhotoPreview(item.id);
+          };
+        }
+
+        const saveBtn = card.querySelector('[data-album-action="save"]');
+        if (saveBtn) saveBtn.onclick = () => downloadAlbumPhoto(item.id);
+        const shareBtn = card.querySelector('[data-album-action="share"]');
+        if (shareBtn) shareBtn.onclick = () => shareAlbumPhoto(item.id);
+        const delBtn = card.querySelector('[data-album-action="delete"]');
+        if (delBtn) delBtn.onclick = () => deleteAlbumPhoto(item.id);
+
         container.appendChild(card);
       });
+
+      updateAlbumSelectionUI();
+    }
+
+    function deleteAlbumPhotosByIds(ids) {
+      const idSet = new Set(ids);
+      if (idSet.size === 0) return;
+      state.albumPhotos = state.albumPhotos.filter(p => !idSet.has(p.id));
+      idSet.forEach(id => albumSelection.delete(id));
+
+      // 최근 썸네일이 지워진 사진이면 남은 최신 사진으로 교체
+      ['morning', 'afternoon'].forEach(type => {
+        if (state.photos[type] && !state.albumPhotos.some(p => p.type === type && p.dataUrl === state.photos[type])) {
+          const latest = state.albumPhotos.find(p => p.type === type);
+          state.photos[type] = latest ? latest.dataUrl : '';
+        }
+      });
+
+      saveState();
+      renderAllBoards();
+      renderAlbumGrid();
+      showToast(`🗑️ 사진 ${idSet.size}장을 삭제했어요.`);
+    }
+
+    async function shareSelectedAlbumPhotos() {
+      const items = state.albumPhotos.filter(p => albumSelection.has(p.id));
+      if (items.length === 0) {
+        showToast('먼저 보낼 사진을 선택해 주세요! (☑️ 선택 모드)');
+        return;
+      }
+
+      const shareText = `[${state.childName}] 등하원 인증샷 ${items.length}장이에요! ❤️`;
+      const buildName = (item) => item.filename
+        || `${state.childName}_${item.dateKey || getTodayDateKey()}_${item.type === 'morning' ? '등원인증샷' : '하원인증샷'}.jpg`;
+
+      const files = [];
+      for (const item of items) {
+        try {
+          const res = await fetch(item.dataUrl);
+          const blob = await res.blob();
+          files.push(new File([blob], buildName(item), { type: blob.type || 'image/jpeg' }));
+        } catch (e) {
+          console.warn('사진 변환 실패:', e);
+        }
+      }
+
+      try {
+        if (files.length > 0 && navigator.share && navigator.canShare && navigator.canShare({ files })) {
+          await navigator.share({ title: `${state.childName} 등하원 인증샷`, text: shareText, files });
+          showToast(`💬 사진 ${files.length}장을 공유 창으로 보냈어요! 카카오톡을 고르면 돼요.`);
+          return;
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+        console.warn('공유 시트 실패:', e);
+      }
+
+      // 공유 시트를 쓸 수 없는 환경: 사진 파일로 저장 + 문구 복사
+      items.forEach((item, idx) => {
+        setTimeout(() => {
+          triggerAutoFileDownload(item.dataUrl, buildName(item));
+        }, idx * 400);
+      });
+      try {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = shareText;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+      } catch (e) {}
+      showToast(`💾 사진 ${items.length}장을 파일로 저장했어요! 카카오톡에서 사진을 골라 보내 주세요.`);
     }
 
     function openAlbumPhotoPreview(photoId) {
@@ -2022,11 +2721,7 @@
     }
 
     function deleteAlbumPhoto(photoId) {
-      state.albumPhotos = state.albumPhotos.filter(p => p.id !== photoId);
-      saveState();
-      renderAllBoards();
-      renderAlbumGrid();
-      showToast('🗑️ 사진첩에서 해당 사진을 삭제했어요.');
+      deleteAlbumPhotosByIds([photoId]);
     }
 
     /* ================= 공통 모달 열기/닫기 & 초기화 ================= */
