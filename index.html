@@ -83,14 +83,83 @@
       z-index: 20;
     }
 
+    /* ================= 루틴 카드 (글씨가 잘리지 않게) ================= */
     .task-card {
       transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.18s ease, border-color 0.18s ease;
-      min-height: 74px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 52px;
+      padding: 7px 10px;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
       white-space: normal;
+      word-break: keep-all;
+      overflow-wrap: break-word;
     }
 
     .task-card:active {
       transform: scale(0.985);
+    }
+
+    .task-icon {
+      font-size: clamp(1.1rem, 0.95rem + 0.45vw, 1.4rem);
+      line-height: 1;
+      flex-shrink: 0;
+      width: 1.6em;
+      text-align: center;
+    }
+
+    .task-todo-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      line-height: 1.35;
+      color: #78716C;
+      background: #FFFFFF;
+      border: 1px solid #E7E2D8;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .task-done-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      line-height: 1.35;
+      color: #FFFFFF;
+      background: #10B981;
+      border: 1px solid #059669;
+      white-space: nowrap;
+      flex-shrink: 0;
+      box-shadow: 0 1px 3px rgba(16, 185, 129, 0.28);
+    }
+
+    .task-del {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      font-size: 0.62rem;
+      color: #C4BDB2;
+      background: #FFFFFF;
+      border: 1px solid #EFECE6;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .task-del:hover {
+      background: #FFE4E6;
+      color: #E11D48;
     }
 
     .task-card.completed {
@@ -120,53 +189,274 @@
 
     .board-grid {
       display: grid;
-      grid-template-columns: 1fr;
-      gap: 14px;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
       align-items: start;
+      min-width: 0;
+    }
+
+    /* 보드 한 칸 */
+    .board-card {
+      background: #FFFFFF;
+      border: 2px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 8px 10px 10px;
+      box-shadow: 0 1px 3px rgba(30, 41, 59, 0.05);
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+    }
+
+    .board-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px 8px;
+      padding-bottom: 6px;
+      margin-bottom: 7px;
+      min-width: 0;
+      border-bottom: 2px solid #F5F0E6;
+    }
+
+    .board-head-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .board-emblem {
+      font-size: 1.15rem;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .board-title {
+      font-size: clamp(1rem, 0.86rem + 0.32vw, 1.3rem);
+      line-height: 1.2;
+      color: #0F172A;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      min-width: 0;
+    }
+
+    .board-count {
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      line-height: 1.5;
+      white-space: nowrap;
+    }
+
+    .board-head-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .board-cam-btn {
+      padding: 4px 9px;
+      border-radius: 10px;
+      font-size: 0.76rem;
+      line-height: 1.3;
+      border-width: 1px;
+      border-style: solid;
+      white-space: nowrap;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    .board-cam-btn:active {
+      transform: scale(0.96);
     }
 
     .task-list-grid {
       display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 7px;
+      align-content: start;
+      min-width: 0;
     }
 
     .task-title-text {
-      font-size: 1.18rem;
+      font-size: clamp(1.02rem, 0.82rem + 0.42vw, 1.32rem);
+      line-height: 1.3;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      min-width: 0;
+    }
+
+    /* 항목이 많아지면 두 칸으로 접어서 한 화면에 담기 */
+    .task-list-grid.band-lg .task-card {
+      min-height: 44px;
+      padding: 5px 9px;
+    }
+
+    .task-list-grid.band-lg .task-title-text,
+    .task-list-grid.band-md .task-title-text {
+      font-size: clamp(0.94rem, 0.8rem + 0.26vw, 1.1rem);
+      line-height: 1.26;
+    }
+
+    /* ---------- 날씨 · 응원 컴팩트 스트립 ---------- */
+    .info-strip {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+      min-width: 0;
+    }
+
+    .info-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      padding: 6px 9px;
+      border-radius: 14px;
+      border-width: 2px;
+      border-style: solid;
+      background: #FFFFFF;
+      box-shadow: 0 1px 2px rgba(30, 41, 59, 0.04);
+    }
+
+    .info-emoji {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.98rem;
+      flex-shrink: 0;
+    }
+
+    .info-body {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .info-top {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .info-label {
+      font-size: 0.66rem;
+      line-height: 1.3;
+      opacity: 0.75;
+      white-space: nowrap;
+    }
+
+    .info-main {
+      font-size: clamp(0.84rem, 0.74rem + 0.24vw, 0.98rem);
+      line-height: 1.25;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    .info-main.nowrap {
+      white-space: nowrap;
+    }
+
+    .info-sub {
+      font-size: clamp(0.76rem, 0.68rem + 0.2vw, 0.88rem);
+      line-height: 1.3;
+      margin-top: 1px;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    .info-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .info-btn {
+      padding: 3px 7px;
+      border-radius: 9px;
+      font-size: 0.68rem;
       line-height: 1.35;
+      border-width: 1px;
+      border-style: solid;
+      white-space: nowrap;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    .info-btn:active {
+      transform: scale(0.95);
+    }
+
+    @media (min-width: 760px) {
+      .info-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+    }
+
+    @media (min-width: 720px) {
+      .task-list-grid.band-md {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+
+      .task-list-grid.band-lg {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
+      }
     }
 
     @media (min-width: 900px) {
       .app-container {
-        padding: 14px 18px 32px;
+        padding: 12px 16px 24px;
       }
 
       .board-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 16px;
-      }
-
-      .task-list-grid {
-        grid-template-columns: 1fr;
-        gap: 10px;
+        gap: 12px;
       }
 
       .task-card {
-        min-height: 76px;
-        padding: 12px 16px;
-      }
-
-      .task-title-text {
-        font-size: 1.25rem;
-        line-height: 1.35;
+        min-height: 56px;
+        padding: 8px 12px;
       }
     }
 
-    @media (min-width: 1280px) {
-      .task-list-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
+    /* 화면 높이가 낮은 태블릿 가로모드에서는 카드 높이를 더 조인다 */
+    @media (min-width: 900px) and (max-height: 800px) {
+      .task-card {
+        min-height: 50px;
+        padding: 6px 11px;
       }
+
+      .task-title-text {
+        font-size: clamp(1rem, 0.8rem + 0.4vw, 1.22rem);
+      }
+    }
+
+    /* 상단 컨트롤 바를 납작하게 */
+    .header-toolbar button {
+      padding: 5px 10px;
+      font-size: clamp(0.74rem, 0.66rem + 0.2vw, 0.86rem);
+      border-radius: 10px;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+
+    .header-toolbar .toolbar-tabs button {
+      border-radius: 8px;
+    }
+
+    .header-toolbar .toolbar-tabs {
+      padding: 3px;
     }
 
     ::-webkit-scrollbar {
@@ -183,41 +473,41 @@
   <div id="scrollViewport">
     <div id="appRoot" class="app-container">
       <!-- 1. 상단 헤더 영역 -->
-      <header class="bg-white border-2 border-[#E7E2D8] rounded-3xl p-3.5 sm:p-4 shadow-sm mb-3">
-        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3 border-b border-[#EFECE6]">
-          <div class="flex items-center gap-3 flex-wrap min-w-0">
+      <header class="bg-white border-2 border-[#E7E2D8] rounded-2xl p-2.5 sm:p-3 shadow-sm mb-2.5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 pb-1.5 border-b border-[#EFECE6]">
+          <div class="flex items-center gap-2.5 flex-wrap min-w-0">
             <button onclick="openNameModal()" type="button"
-              class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-rose-50 border-2 border-rose-200 flex items-center justify-center text-2xl sm:text-3xl shadow-sm shrink-0 hover:scale-105 transition"
+              class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-rose-50 border-2 border-rose-200 flex items-center justify-center text-lg sm:text-xl shadow-sm shrink-0 hover:scale-105 transition"
               title="아이 이름 바꾸기">
               <span class="heart-pulse">❤️</span>
             </button>
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-sm sm:text-base text-amber-800 tracking-wide">유치원학교 등하원대시보드</span>
-                <span id="dailyResetBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs sm:text-sm bg-emerald-50 text-emerald-800 border border-emerald-200">
+                <span class="text-xs sm:text-sm text-amber-800 tracking-wide">유치원학교 등하원대시보드</span>
+                <span id="dailyResetBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[0.68rem] bg-emerald-50 text-emerald-800 border border-emerald-200">
                   🗓️ 매일 자정 자동 리셋 ON
                 </span>
               </div>
               <button onclick="openNameModal()" type="button"
-                class="text-left text-xl sm:text-2xl lg:text-[1.85rem] text-slate-800 leading-snug hover:text-rose-600 transition flex items-center gap-1.5 flex-wrap mt-0.5">
+                class="text-left text-base sm:text-lg lg:text-[1.3rem] text-slate-800 leading-tight hover:text-rose-600 transition flex items-center gap-1.5 flex-wrap mt-0.5">
                 <span>세상에서 제일 사랑하는</span>
                 <span class="text-rose-500">❤️</span>
-                <span id="childNameDisplay" class="underline decoration-rose-300 decoration-4 underline-offset-4 text-slate-900">우리 아이</span>
+                <span id="childNameDisplay" class="underline decoration-rose-300 decoration-2 underline-offset-2 text-slate-900">우리 아이</span>
                 <span class="text-rose-500">❤️</span>
                 <span>하루일과</span>
-                <span class="text-xs sm:text-sm bg-stone-100 text-stone-600 px-2.5 py-0.5 rounded-full border border-stone-200">✏️ 이름변경</span>
+                <span class="text-[0.66rem] bg-stone-100 text-stone-600 px-2 py-0.5 rounded-full border border-stone-200">✏️ 이름변경</span>
               </button>
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2.5 bg-amber-50/90 border-2 border-amber-200 rounded-2xl px-4 py-2.5 shadow-sm shrink-0">
-            <div class="flex items-baseline gap-2">
-              <span class="text-xl sm:text-2xl">⏰</span>
-              <span id="liveClockText" class="text-2xl sm:text-3xl lg:text-[2rem] text-indigo-950 tracking-wider font-normal">오전 08:00:00</span>
+          <div class="flex flex-wrap items-center gap-2 bg-amber-50/90 border-2 border-amber-200 rounded-xl px-3 py-1.5 shadow-sm shrink-0">
+            <div class="flex items-baseline gap-1.5">
+              <span class="text-base sm:text-lg">⏰</span>
+              <span id="liveClockText" class="text-lg sm:text-xl lg:text-[1.5rem] text-indigo-950 tracking-wider font-normal">오전 08:00:00</span>
             </div>
-            <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 pl-2 border-l-2 border-amber-200/80">
-              <span id="liveDateText" class="text-sm sm:text-base text-slate-700">2026년 12월 14일 (월)</span>
-              <span id="dayTypeBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm bg-sky-100 text-sky-900 border border-sky-200">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-1 pl-2 border-l-2 border-amber-200/80">
+              <span id="liveDateText" class="text-[0.78rem] text-slate-700">2026년 12월 14일 (월)</span>
+              <span id="dayTypeBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[0.68rem] bg-sky-100 text-sky-900 border border-sky-200">
                 🏫 씩씩한 평일 등교·등원일
               </span>
             </div>
@@ -225,7 +515,7 @@
         </div>
 
         <!-- 상단 컨트롤 버튼 바 -->
-        <div class="flex flex-wrap items-center gap-2 pt-3">
+        <div class="header-toolbar flex flex-wrap items-center gap-1.5 pt-1.5">
           <button id="fullscreenBtn" onclick="toggleFullScreenMode()" type="button"
             class="px-4 py-2.5 rounded-2xl text-base bg-amber-600 hover:bg-amber-700 text-white border-2 border-amber-700 shadow-sm active:scale-95 transition flex items-center gap-1.5">
             <span id="fullscreenIcon">🖥️</span>
@@ -237,7 +527,7 @@
             👆 터치 시 상시 켜짐
           </button>
 
-          <div class="inline-flex rounded-2xl bg-stone-100 p-1 border-2 border-[#E7E2D8]">
+          <div class="inline-flex rounded-2xl bg-stone-100 p-1 border-2 border-[#E7E2D8] toolbar-tabs">
             <button id="tabWeekdayBtn" onclick="switchMode('weekday')" type="button"
               class="px-4 py-2 rounded-xl text-base transition bg-indigo-600 text-white shadow-sm">
               🎒 평일 할 일
@@ -297,74 +587,57 @@
         </div>
       </header>
 
-      <!-- 2. 날씨 & 추천 옷차림 + 오늘의 응원 한마디 배너 -->
-      <section class="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-4">
-        <div class="bg-white border-2 border-sky-200 rounded-3xl p-4 shadow-sm flex flex-col justify-between gap-3">
-          <div class="flex items-start gap-3">
-            <div id="weatherEmoji" class="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-center text-2xl shrink-0 mt-0.5">
-              ⛅
+      <!-- 2. 날씨 & 추천 옷차림 + 오늘의 응원 한마디 (콤팩트 스트립) -->
+      <section class="info-strip">
+        <div class="info-card border-sky-200">
+          <div id="weatherEmoji" class="info-emoji bg-sky-50 border border-sky-200">⛅</div>
+          <div class="info-body">
+            <div class="info-top">
+              <span class="info-label text-sky-800">오늘 날씨</span>
+              <span id="weatherTempText" class="info-main nowrap text-slate-900">현재 14°C · 맑고 선선해요</span>
             </div>
-            <div class="flex-1">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-xs sm:text-sm text-sky-800 bg-sky-100 px-2.5 py-0.5 rounded-full">오늘의 날씨 & 옷차림</span>
-                <span id="weatherTempText" class="text-base sm:text-lg text-slate-900">현재 14°C · 맑고 선선해요</span>
-              </div>
-              <p id="outfitAdviceText" class="text-base sm:text-lg text-rose-700 mt-1.5 leading-relaxed">
-                🧶 추천 옷차림: 가디건 · 바람막이 · 긴팔 티셔츠를 입어요!
-              </p>
-            </div>
+            <p id="outfitAdviceText" class="info-sub text-rose-700">🧶 추천 옷차림: 가디건 · 바람막이 · 긴팔 티셔츠를 입어요!</p>
           </div>
-          <div class="flex justify-end">
-            <button onclick="openWeatherModal()" type="button"
-              class="px-4 py-2 rounded-2xl text-sm sm:text-base bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 active:scale-95 transition">
-              🌡️ 날씨·기온 변경
-            </button>
+          <div class="info-actions">
+            <button onclick="openWeatherModal()" type="button" title="오늘 날씨·기온 바꾸기"
+              class="info-btn bg-sky-50 hover:bg-sky-100 text-sky-900 border-sky-200">🌡️ 변경</button>
           </div>
         </div>
 
-        <div class="bg-white border-2 border-amber-200 rounded-3xl p-4 shadow-sm flex flex-col justify-between gap-3">
-          <div class="flex items-start gap-3">
-            <div class="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-2xl shrink-0 mt-0.5">
-              💌
+        <div class="info-card border-amber-200">
+          <div class="info-emoji bg-amber-50 border border-amber-200">💌</div>
+          <div class="info-body">
+            <div class="info-top">
+              <span class="info-label text-amber-800">오늘의 응원 한마디</span>
             </div>
-            <div class="flex-1">
-              <div class="text-xs sm:text-sm text-amber-800">오늘 우리 아이에게 보내는 응원 한마디</div>
-              <p id="dailyQuoteText" class="text-base sm:text-lg text-slate-900 mt-1.5 leading-relaxed">
-                스스로 준비하는 우리 아이가 세상에서 제일 멋지고 대견해!
-              </p>
-            </div>
-          </div>
-          <div class="flex items-center justify-end gap-2 flex-wrap">
-            <button onclick="giveBonusPraise()" type="button"
-              class="px-4 py-2 rounded-2xl text-sm sm:text-base bg-amber-400 hover:bg-amber-500 text-amber-950 border border-amber-500 shadow-sm active:scale-95 transition">
-              🌟 +100별 칭찬
-            </button>
-            <button onclick="nextQuote()" type="button"
-              class="px-3.5 py-2 rounded-2xl text-sm sm:text-base bg-stone-100 hover:bg-stone-200 text-slate-700 border border-stone-200 active:scale-95 transition">
-              ✨ 다른 문구
-            </button>
+            <p id="dailyQuoteText" class="info-main text-slate-900">스스로 준비하는 우리 아이가 세상에서 제일 멋지고 대견해!</p>          </div>
+          <div class="info-actions">
+            <button onclick="giveBonusPraise()" type="button" title="+100별 칭찬 주기"
+              class="info-btn bg-amber-400 hover:bg-amber-500 text-amber-950 border-amber-500">🌟 +100별</button>
+            <button onclick="nextQuote()" type="button" title="다른 응원 문구 보기"
+              class="info-btn bg-stone-100 hover:bg-stone-200 text-slate-700 border-stone-200">✨</button>
           </div>
         </div>
       </section>
 
       <!-- 3-A. 평일 모드 보드 -->
       <main id="weekdayBoard" class="board-grid">
-        <section class="bg-white border-2 border-[#E7E2D8] rounded-3xl p-4 sm:p-5 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b-2 border-amber-100">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-2xl">🌅</span>
-              <h2 class="text-xl sm:text-2xl text-slate-900">학교·유치원 가기 전!</h2>
-              <span id="morningProgressBadge" class="px-3 py-1 rounded-full text-sm bg-amber-100 text-amber-900">0 / 6 완료</span>
+        <section class="board-card">
+          <div class="board-head">
+            <div class="board-head-left">
+              <span class="board-emblem">🌅</span>
+              <h2 class="board-title">학교·유치원 가기 전!</h2>
+              <span id="morningProgressBadge" class="board-count bg-amber-100 text-amber-900">0 / 6 완료</span>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="board-head-right">
               <button id="morningThumbBtn" onclick="viewSavedPhoto('morning')" type="button"
-                class="hidden items-center gap-1.5 bg-sky-50 border-2 border-sky-300 rounded-xl p-1 pr-2.5 hover:scale-105 transition"
+                class="hidden items-center gap-1 bg-sky-50 border border-sky-300 rounded-lg p-0.5 pr-2 hover:scale-105 transition"
                 title="최근 등원 인증샷 크게 보기">
-                <img id="morningThumbImg" src="" alt="등원 인증샷" class="w-9 h-9 rounded-lg object-cover" />
-                <span class="text-xs sm:text-sm text-sky-900">등원샷 보기</span>
+                <img id="morningThumbImg" src="" alt="등원 인증샷" class="w-7 h-7 rounded object-cover" />
+                <span class="text-[0.66rem] text-sky-900">보기</span>
               </button>
               <button onclick="openCameraModal('morning')" type="button"
-                class="px-3.5 py-2 rounded-2xl text-sm sm:text-base bg-sky-100 hover:bg-sky-200 text-sky-950 border border-sky-300 active:scale-95 transition">
+                class="board-cam-btn bg-sky-100 hover:bg-sky-200 text-sky-950 border-sky-300">
                 📸 인증샷
               </button>
             </div>
@@ -372,22 +645,22 @@
           <div id="morningTaskList" class="task-list-grid"></div>
         </section>
 
-        <section class="bg-white border-2 border-[#E7E2D8] rounded-3xl p-4 sm:p-5 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b-2 border-emerald-100">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-2xl">🎒</span>
-              <h2 class="text-xl sm:text-2xl text-slate-900">하원·하교 후 집에 와서!</h2>
-              <span id="afternoonProgressBadge" class="px-3 py-1 rounded-full text-sm bg-emerald-100 text-emerald-900">0 / 6 완료</span>
+        <section class="board-card">
+          <div class="board-head">
+            <div class="board-head-left">
+              <span class="board-emblem">🎒</span>
+              <h2 class="board-title">하원·하교 후 집에 와서!</h2>
+              <span id="afternoonProgressBadge" class="board-count bg-emerald-100 text-emerald-900">0 / 6 완료</span>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="board-head-right">
               <button id="afternoonThumbBtn" onclick="viewSavedPhoto('afternoon')" type="button"
-                class="hidden items-center gap-1.5 bg-emerald-50 border-2 border-emerald-300 rounded-xl p-1 pr-2.5 hover:scale-105 transition"
+                class="hidden items-center gap-1 bg-emerald-50 border border-emerald-300 rounded-lg p-0.5 pr-2 hover:scale-105 transition"
                 title="최근 하원 인증샷 크게 보기">
-                <img id="afternoonThumbImg" src="" alt="하원 인증샷" class="w-9 h-9 rounded-lg object-cover" />
-                <span class="text-xs sm:text-sm text-emerald-900">하원샷 보기</span>
+                <img id="afternoonThumbImg" src="" alt="하원 인증샷" class="w-7 h-7 rounded object-cover" />
+                <span class="text-[0.66rem] text-emerald-900">보기</span>
               </button>
               <button onclick="openCameraModal('afternoon')" type="button"
-                class="px-3.5 py-2 rounded-2xl text-sm sm:text-base bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-300 active:scale-95 transition">
+                class="board-cam-btn bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border-emerald-300">
                 📷 인증샷
               </button>
             </div>
@@ -398,30 +671,30 @@
 
       <!-- 3-B. 주말 모드 보드 -->
       <main id="weekendBoard" class="hidden board-grid">
-        <section class="bg-white border-2 border-[#E7E2D8] rounded-3xl p-4 sm:p-5 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b-2 border-rose-100">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-2xl">🌳</span>
-              <h2 class="text-xl sm:text-2xl text-slate-900">신나는 바깥 나들이!</h2>
-              <span id="outdoorProgressBadge" class="px-3 py-1 rounded-full text-sm bg-rose-100 text-rose-900">0 / 6 완료</span>
+        <section class="board-card">
+          <div class="board-head" style="border-bottom:2px solid #FFE4E6">
+            <div class="board-head-left">
+              <span class="board-emblem">🌳</span>
+              <h2 class="board-title">신나는 바깥 나들이!</h2>
+              <span id="outdoorProgressBadge" class="board-count bg-rose-100 text-rose-900">0 / 6 완료</span>
             </div>
             <button onclick="pickRandomWeekendActivity()" type="button"
-              class="px-3.5 py-2 rounded-2xl text-sm sm:text-base bg-rose-100 hover:bg-rose-200 text-rose-950 border border-rose-300 active:scale-95 transition">
+              class="board-cam-btn bg-rose-100 hover:bg-rose-200 text-rose-950 border-rose-300">
               🎲 랜덤 뽑기
             </button>
           </div>
           <div id="outdoorTaskList" class="task-list-grid"></div>
         </section>
 
-        <section class="bg-white border-2 border-[#E7E2D8] rounded-3xl p-4 sm:p-5 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b-2 border-violet-100">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-2xl">🏠</span>
-              <h2 class="text-xl sm:text-2xl text-slate-900">포근한 집콕 놀이!</h2>
-              <span id="indoorProgressBadge" class="px-3 py-1 rounded-full text-sm bg-violet-100 text-violet-900">0 / 6 완료</span>
+        <section class="board-card">
+          <div class="board-head" style="border-bottom:2px solid #EDE9FE">
+            <div class="board-head-left">
+              <span class="board-emblem">🏠</span>
+              <h2 class="board-title">포근한 집콕 놀이!</h2>
+              <span id="indoorProgressBadge" class="board-count bg-violet-100 text-violet-900">0 / 6 완료</span>
             </div>
-            <span class="text-sm text-violet-800 bg-violet-50 px-3 py-1 rounded-full border border-violet-200">
-              🎈 하고 싶은 놀이 고르기
+            <span class="board-count bg-violet-50 text-violet-800 border border-violet-200">
+              🎈 놀이 고르기
             </span>
           </div>
           <div id="indoorTaskList" class="task-list-grid"></div>
@@ -1411,7 +1684,7 @@
     /* ================= 할 일 카드 렌더링 & 토글 ================= */
     function createTaskCardElement(task, listKey) {
       const card = document.createElement('div');
-      card.className = `task-card relative flex items-center justify-between gap-2.5 p-3.5 rounded-2xl border-2 cursor-pointer ${
+      card.className = `task-card relative justify-between rounded-xl border-2 cursor-pointer ${
         task.done
           ? 'completed border-emerald-300 bg-emerald-50/90'
           : 'bg-[#FDFBF7] hover:bg-amber-50/60 border-[#E7E2D8]'
@@ -1420,10 +1693,10 @@
       card.onclick = () => toggleTaskDone(listKey, task.id);
 
       const leftWrap = document.createElement('div');
-      leftWrap.className = 'flex items-center gap-3 min-w-0 flex-1';
+      leftWrap.className = 'flex items-center gap-2 min-w-0 flex-1';
 
       const iconSpan = document.createElement('span');
-      iconSpan.className = 'text-2xl shrink-0';
+      iconSpan.className = 'task-icon';
       iconSpan.textContent = task.icon;
 
       const titleSpan = document.createElement('span');
@@ -1434,21 +1707,21 @@
       leftWrap.appendChild(titleSpan);
 
       const rightWrap = document.createElement('div');
-      rightWrap.className = 'flex items-center gap-2 shrink-0';
+      rightWrap.className = 'flex items-center gap-1 shrink-0';
 
       const statusPill = document.createElement('span');
       if (task.done) {
-        statusPill.className = 'stamp-badge px-3 py-1 rounded-full text-xs sm:text-sm bg-emerald-500 text-white shadow-sm whitespace-nowrap';
-        statusPill.textContent = '🌸 완료!';
+        statusPill.className = 'task-done-pill stamp-badge';
+        statusPill.textContent = '✓ 완료';
       } else {
-        statusPill.className = 'px-3 py-1 rounded-full text-xs sm:text-sm bg-white text-slate-500 border border-stone-200 whitespace-nowrap';
-        statusPill.textContent = '완료 터치';
+        statusPill.className = 'task-todo-pill';
+        statusPill.textContent = '완료';
       }
 
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.title = '이 항목 삭제하기';
-      delBtn.className = 'w-8 h-8 rounded-full bg-white hover:bg-rose-100 text-stone-400 hover:text-rose-600 border border-stone-200 flex items-center justify-center text-base transition shrink-0';
+      delBtn.className = 'task-del';
       delBtn.textContent = '✕';
       delBtn.onclick = (e) => {
         e.stopPropagation();
@@ -1467,6 +1740,12 @@
       const list = state[listKey] || [];
       const container = document.getElementById(containerId);
       container.innerHTML = '';
+
+      // 항목 수에 맞춰 한 줄 배치 / 두 칸 배치를 자동으로 고른다
+      container.classList.remove('band-sm', 'band-md', 'band-lg');
+      if (list.length <= 6) container.classList.add('band-sm');
+      else if (list.length <= 9) container.classList.add('band-md');
+      else container.classList.add('band-lg');
 
       if (list.length === 0) {
         container.innerHTML = `
