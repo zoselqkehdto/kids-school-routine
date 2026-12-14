@@ -1976,14 +1976,20 @@
       titleSpan.textContent = task.title;
 
       leftWrap.appendChild(iconSpan);
-      leftWrap.appendChild(titleSpan);
 
       if (isScheduledToday) {
+        // 제목 아래에 '📅 오늘 특별' 배지를 두어 좁은 두 칸 배치에서도 제목이 띄지 않게 함
+        const titleWrap = document.createElement('div');
+        titleWrap.className = 'flex flex-col items-start gap-0.5 min-w-0 flex-1';
         const schedBadge = document.createElement('span');
         schedBadge.className = 'task-sched-badge';
         schedBadge.textContent = '📅 오늘 특별';
         schedBadge.title = '달력에서 예약해 둔 오늘의 특별 할 일이에요';
-        leftWrap.appendChild(schedBadge);
+        titleWrap.appendChild(titleSpan);
+        titleWrap.appendChild(schedBadge);
+        leftWrap.appendChild(titleWrap);
+      } else {
+        leftWrap.appendChild(titleSpan);
       }
 
       const rightWrap = document.createElement('div');
