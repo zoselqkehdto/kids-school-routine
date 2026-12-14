@@ -12,10 +12,16 @@
 </head>
 <body>
   <div class="row"><div class="label">Galaxy Tab 가로 1280 x 800</div>
-    <iframe id="tab1280" src="./index.html?p=tab1280" width="1280" height="800"></iframe></div>
+    <iframe id="tab1280" width="1280" height="800"></iframe></div>
   <div class="row"><div class="label">소형 가로 1024 x 640</div>
-    <iframe id="land1024" src="./index.html?p=land1024" width="1024" height="640"></iframe></div>
+    <iframe id="land1024" width="1024" height="640"></iframe></div>
   <div class="row"><div class="label">휴대폰 세로 390 x 844</div>
-    <iframe id="phone390" src="./index.html?p=phone390" width="390" height="844"></iframe></div>
+    <iframe id="phone390" width="390" height="844"></iframe></div>
+<script>
+  const v = new URLSearchParams(location.search).get('v') || Date.now();
+  document.getElementById('tab1280').src = './index.html?v=' + v + '&p=tab';
+  document.getElementById('land1024').src = './index.html?v=' + v + '&p=land';
+  document.getElementById('phone390').src = './index.html?v=' + v + '&p=phone';
+</script>
 </body>
 </html>
