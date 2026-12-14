@@ -1,0 +1,2056 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>유치원학교 등하원대시보드</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-cream: #FAF8F5;
+      --card-white: #FFFFFF;
+      --border-soft: #E7E2D8;
+      --text-main: #1E293B;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      font-family: 'Jua', sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      overflow-x: hidden;
+      word-break: normal;
+      overflow-wrap: break-word;
+      white-space: normal;
+    }
+
+    /* 스크롤 및 꽉찬화면(잠금화면 스타일) 전용 래퍼 */
+    #scrollViewport {
+      width: 100%;
+      min-height: 100dvh;
+      background-color: var(--bg-cream);
+      transition: padding 0.2s ease;
+    }
+
+    body.lockscreen-full {
+      overflow: hidden;
+    }
+
+    body.lockscreen-full #scrollViewport {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 9990;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-top: env(safe-area-inset-top, 8px);
+      padding-bottom: env(safe-area-inset-bottom, 16px);
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 12px 14px 32px;
+    }
+
+    #fullscreenBtn {
+      flex-shrink: 0;
+      white-space: nowrap;
+      position: relative;
+      z-index: 20;
+    }
+
+    .task-card {
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.18s ease, border-color 0.18s ease;
+      min-height: 74px;
+      white-space: normal;
+    }
+
+    .task-card:active {
+      transform: scale(0.985);
+    }
+
+    .task-card.completed {
+      background-color: #ECFDF5;
+      border-color: #6EE7B7;
+    }
+
+    @keyframes stampPop {
+      0% { transform: scale(1.35) rotate(-6deg); opacity: 0.5; }
+      70% { transform: scale(0.96) rotate(1deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .stamp-badge {
+      animation: stampPop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+
+    .heart-pulse {
+      display: inline-block;
+      animation: floatSlow 2.2s ease-in-out infinite;
+    }
+
+    .board-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .task-list-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .task-title-text {
+      font-size: 1.18rem;
+      line-height: 1.35;
+    }
+
+    @media (min-width: 900px) {
+      .app-container {
+        padding: 14px 18px 32px;
+      }
+
+      .board-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .task-list-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .task-card {
+        min-height: 76px;
+        padding: 12px 16px;
+      }
+
+      .task-title-text {
+        font-size: 1.25rem;
+        line-height: 1.35;
+      }
+    }
+
+    @media (min-width: 1280px) {
+      .task-list-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D6CFC2;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <div id="scrollViewport">
+    <div id="appRoot" class="app-container">
+      <!-- 1. 상단 헤더 영역 -->
+      <header class="bg-white border-2 border-[#E7E2D8] rounded-3xl p-3.5 sm:p-4 shadow-sm mb-3">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3 border-b border-[#EFECE6]">
+          <div class="flex items-center gap-3 flex-wrap min-w-0">
+            <button onclick="openNameModal()" type="button"
+              class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-rose-50 border-2 border-rose-200 flex items-center justify-center text-2xl sm:text-3xl shadow-sm shrink-0 hover:scale-105 transition"
+              title="아이 이름 바꾸기">
+              <span class="heart-pulse">❤️</span>
+            </button>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-sm sm:text-base text-amber-800 tracking-wide">유치원학교 등하원대시보드</span>
+                <span id="dailyResetBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs sm:text-sm bg-emerald-50 text-emerald-800 border border-emerald-200">
+                  🗓️ 매일 자정 자동 리셋 ON
+                </span>
+              </div>
+              <button onclick="openNameModal()" type="button"
+                class="text-left text-xl sm:text-2xl lg:text-[1.85rem] text-slate-800 leading-snug hover:text-rose-600 transition flex items-center gap-1.5 flex-wrap mt-0.5">
+                <span>세상에서 제일 사랑하는</span>
+                <span class="text-rose-500">❤️</span>
+                <span id="childNameDisplay" class="underline decoration-rose-300 decoration-4 underline-offset-4 text-slate-900">우리 아이</span>
+                <span class="text-rose-500">❤️</span>
+                <span>하루일과</span>
+                <span class="text-xs sm:text-sm bg-stone-100 text-stone-600 px-2.5 py-0.5 rounded-full border border-stone-200">✏️ 이름변경</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 bg-amber-50/90 border-2 border-amber-200 rounded-2xl px-4 py-2.5 shadow-sm shrink-0">
+            <div class="flex items-baseline gap-2">
+              <span class="text-xl sm:text-2xl">⏰</span>
+              <span id="liveClockText" class="text-2xl sm:text-3xl lg:text-[2rem] text-indigo-950 tracking-wider font-normal">오전 08:00:00</span>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 pl-2 border-l-2 border-amber-200/80">
+              <span id="liveDateText" class="text-sm sm:text-base text-slate-700">2026년 12월 14일 (월)</span>
+              <span id="dayTypeBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm bg-sky-100 text-sky-900 border border-sky-200">
+                🏫 씩씩한 평일 등교·등원일
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 상단 컨트롤 버튼 바 -->
+        <div class="flex flex-wrap items-center gap-2 pt-3">
+          <button id="fullscreenBtn" onclick="toggleFullScreenMode()" type="button"
+            class="px-4 py-2.5 rounded-2xl text-base bg-amber-600 hover:bg-amber-700 text-white border-2 border-amber-700 shadow-sm active:scale-95 transition flex items-center gap-1.5">
+            <span id="fullscreenIcon">🖥️</span>
+            <span id="fullscreenLabel">꽉찬화면</span>
+          </button>
+
+          <button id="wakeLockBtn" onclick="toggleWakeLock()" type="button"
+            class="px-3.5 py-2.5 rounded-2xl text-base bg-amber-100 hover:bg-amber-200 text-amber-950 border-2 border-amber-300 shadow-sm active:scale-95 transition">
+            👆 터치 시 상시 켜짐
+          </button>
+
+          <div class="inline-flex rounded-2xl bg-stone-100 p-1 border-2 border-[#E7E2D8]">
+            <button id="tabWeekdayBtn" onclick="switchMode('weekday')" type="button"
+              class="px-4 py-2 rounded-xl text-base transition bg-indigo-600 text-white shadow-sm">
+              🎒 평일 할 일
+            </button>
+            <button id="tabWeekendBtn" onclick="switchMode('weekend')" type="button"
+              class="px-4 py-2 rounded-xl text-base transition text-slate-700 hover:bg-white/70">
+              🎈 주말 할 일
+            </button>
+          </div>
+
+          <div id="weekdayHeaderPhotoGroup" class="flex items-center gap-2">
+            <button onclick="openCameraModal('morning')" type="button"
+              class="px-3.5 py-2.5 rounded-2xl text-base bg-sky-50 hover:bg-sky-100 text-sky-900 border-2 border-sky-200 shadow-sm active:scale-95 transition">
+              📸 등원사진
+            </button>
+            <button onclick="openCameraModal('afternoon')" type="button"
+              class="px-3.5 py-2.5 rounded-2xl text-base bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-2 border-emerald-200 shadow-sm active:scale-95 transition">
+              📷 하원사진
+            </button>
+          </div>
+
+          <!-- 누적 사진첩(갤러리) 버튼 -->
+          <button onclick="openAlbumModal()" type="button"
+            class="px-3.5 py-2.5 rounded-2xl text-base bg-purple-50 hover:bg-purple-100 text-purple-950 border-2 border-purple-200 shadow-sm active:scale-95 transition">
+            🖼️ 사진첩 (<span id="headerAlbumCount">0</span>장)
+          </button>
+
+          <button onclick="openPraiseModal()" type="button"
+            class="px-4 py-2.5 rounded-2xl text-base bg-yellow-100 hover:bg-yellow-200 text-amber-950 border-2 border-yellow-300 shadow-sm active:scale-95 transition">
+            ⭐ <span id="headerStarCount">0</span> / 1,000별 칭찬·소원함
+          </button>
+
+          <button onclick="openAlarmModal()" type="button"
+            class="px-3.5 py-2.5 rounded-2xl text-base bg-white hover:bg-stone-50 text-slate-800 border-2 border-[#E7E2D8] shadow-sm active:scale-95 transition">
+            🔔 알림
+          </button>
+
+          <button onclick="openAddTaskModal()" type="button"
+            class="px-3.5 py-2.5 rounded-2xl text-base bg-white hover:bg-stone-50 text-slate-800 border-2 border-[#E7E2D8] shadow-sm active:scale-95 transition">
+            ➕ 할 일
+          </button>
+
+          <button onclick="openConfirmModal('clearAll')" type="button"
+            class="px-3.5 py-2.5 rounded-2xl text-base bg-white hover:bg-rose-50 text-rose-700 border-2 border-rose-200 shadow-sm active:scale-95 transition">
+            🗑️ 전체 비우기
+          </button>
+
+          <button onclick="openConfirmModal('restoreDefaults')" type="button"
+            class="px-3.5 py-2.5 rounded-2xl text-base bg-white hover:bg-stone-50 text-slate-700 border-2 border-[#E7E2D8] shadow-sm active:scale-95 transition">
+            🔄 기본항목 복원
+          </button>
+        </div>
+      </header>
+
+      <!-- 2. 날씨 & 추천 옷차림 + 오늘의 응원 한마디 배너 -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-4">
+        <div class="bg-white border-2 border-sky-200 rounded-3xl p-4 shadow-sm flex flex-col justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <div id="weatherEmoji" class="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-center text-2xl shrink-0 mt-0.5">
+              ⛅
+            </div>
+            <div class="flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs sm:text-sm text-sky-800 bg-sky-100 px-2.5 py-0.5 rounded-full">오늘의 날씨 & 옷차림</span>
+                <span id="weatherTempText" class="text-base sm:text-lg text-slate-900">현재 14°C · 맑고 선선해요</span>
+              </div>
+              <p id="outfitAdviceText" class="text-base sm:text-lg text-rose-700 mt-1.5 leading-relaxed">
+                🧶 추천 옷차림: 가디건 · 바람막이 · 긴팔 티셔츠를 입어요!
+              </p>
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button onclick="openWeatherModal()" type="button"
+              class="px-4 py-2 rounded-2xl text-sm sm:text-base bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 active:scale-95 transition">
+              🌡️ 날씨·기온 변경
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white border-2 border-amber-200 rounded-3xl p-4 shadow-sm flex flex-col justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-2xl shrink-0 mt-0.5">
+              💌
+            </div>
+            <div class="flex-1">
+              <div class="text-xs sm:text-sm text-amber-800">오늘 우리 아이에게 보내는 응원 한마디</div>
+              <p id="dailyQuoteText" class="text-base sm:text-lg text-slate-900 mt-1.5 leading-relaxed">
+                스스로 준비하는 우리 아이가 세상에서 제일 멋지고 대견해!
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center justify-end gap-2 flex-wrap">
+            <button onclick="giveBonusPraise()" type="button"
+              class="px-4 py-2 rounded-2xl text-sm sm:text-base bg-amber-400 hover:bg-amber-500 text-amber-950 border border-amber-500 shadow-sm active:scale-95 transition">
+              🌟 +100별 칭찬
+            </button>
+            <button onclick="nextQuote()" type="button"
+              class="px-3.5 py-2 rounded-2xl text-sm sm:text-base bg-stone-100 hover:bg-stone-200 text-slate-700 border border-stone-200 active:scale-95 transition">
+              ✨ 다른 문구
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3-A. 평일 모드 보드 -->
+      <main id="weekdayBoard" class="board-grid">
+        <section class="bg-white border-2 border-[#E7E2D8] rounded-3xl p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b-2 border-amber-100">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-2xl">🌅</span>
+              <h2 class="text-xl sm:text-2xl text-slate-900">학교·유치원 가기 전!</h2>
+              <span id="morningProgressBadge" class="px-3 py-1 rounded-full text-sm bg-amber-100 text-amber-900">0 / 6 완료</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="morningThumbBtn" onclick="viewSavedPhoto('morning')" type="button"
+                class="hidden items-center gap-1.5 bg-sky-50 border-2 border-sky-300 rounded-xl p-1 pr-2.5 hover:scale-105 transition"
+                title="최근 등원 인증샷 크게 보기">
+                <img id="morningThumbImg" src="" alt="등원 인증샷" class="w-9 h-9 rounded-lg object-cover" />
+                <span class="text-xs sm:text-sm text-sky-900">등원샷 보기</span>
+              </button>
+              <button onclick="openCameraModal('morning')" type="button"
+                class="px-3.5 py-2 rounded-2xl text-sm sm:text-base bg-sky-100 hover:bg-sky-200 text-sky-950 border border-sky-300 active:scale-95 transition">
+                📸 인증샷
+              </button>
+            </div>
+          </div>
+          <div id="morningTaskList" class="task-list-grid"></div>
+        </section>
+
+        <section class="bg-white border-2 border-[#E7E2D8] rounded-3xl p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b-2 border-emerald-100">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-2xl">🎒</span>
+              <h2 class="text-xl sm:text-2xl text-slate-900">하원·하교 후 집에 와서!</h2>
+              <span id="afternoonProgressBadge" class="px-3 py-1 rounded-full text-sm bg-emerald-100 text-emerald-900">0 / 6 완료</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="afternoonThumbBtn" onclick="viewSavedPhoto('afternoon')" type="button"
+                class="hidden items-center gap-1.5 bg-emerald-50 border-2 border-emerald-300 rounded-xl p-1 pr-2.5 hover:scale-105 transition"
+                title="최근 하원 인증샷 크게 보기">
+                <img id="afternoonThumbImg" src="" alt="하원 인증샷" class="w-9 h-9 rounded-lg object-cover" />
+                <span class="text-xs sm:text-sm text-emerald-900">하원샷 보기</span>
+              </button>
+              <button onclick="openCameraModal('afternoon')" type="button"
+                class="px-3.5 py-2 rounded-2xl text-sm sm:text-base bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-300 active:scale-95 transition">
+                📷 인증샷
+              </button>
+            </div>
+          </div>
+          <div id="afternoonTaskList" class="task-list-grid"></div>
+        </section>
+      </main>
+
+      <!-- 3-B. 주말 모드 보드 -->
+      <main id="weekendBoard" class="hidden board-grid">
+        <section class="bg-white border-2 border-[#E7E2D8] rounded-3xl p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b-2 border-rose-100">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-2xl">🌳</span>
+              <h2 class="text-xl sm:text-2xl text-slate-900">신나는 바깥 나들이!</h2>
+              <span id="outdoorProgressBadge" class="px-3 py-1 rounded-full text-sm bg-rose-100 text-rose-900">0 / 6 완료</span>
+            </div>
+            <button onclick="pickRandomWeekendActivity()" type="button"
+              class="px-3.5 py-2 rounded-2xl text-sm sm:text-base bg-rose-100 hover:bg-rose-200 text-rose-950 border border-rose-300 active:scale-95 transition">
+              🎲 랜덤 뽑기
+            </button>
+          </div>
+          <div id="outdoorTaskList" class="task-list-grid"></div>
+        </section>
+
+        <section class="bg-white border-2 border-[#E7E2D8] rounded-3xl p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b-2 border-violet-100">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-2xl">🏠</span>
+              <h2 class="text-xl sm:text-2xl text-slate-900">포근한 집콕 놀이!</h2>
+              <span id="indoorProgressBadge" class="px-3 py-1 rounded-full text-sm bg-violet-100 text-violet-900">0 / 6 완료</span>
+            </div>
+            <span class="text-sm text-violet-800 bg-violet-50 px-3 py-1 rounded-full border border-violet-200">
+              🎈 하고 싶은 놀이 고르기
+            </span>
+          </div>
+          <div id="indoorTaskList" class="task-list-grid"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ================= 모달 영역 ================= -->
+  <div id="toastBox" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[10050] hidden pointer-events-none w-[92%] max-w-md">
+    <div id="toastText" class="px-5 py-3.5 rounded-2xl bg-slate-900/95 text-white text-base sm:text-lg shadow-xl border border-slate-700 text-center">
+      안내 메시지
+    </div>
+  </div>
+
+  <!-- 1. 아이 이름 변경 모달 -->
+  <div id="nameModal" class="fixed inset-0 bg-black/50 z-[10000] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 border-2 border-[#E7E2D8] shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-2xl text-slate-900">❤️ 우리 아이 이름 적기</h3>
+        <button onclick="closeModal('nameModal')" type="button" class="text-2xl text-slate-400 hover:text-slate-700">✕</button>
+      </div>
+      <p class="text-base text-slate-600">상단 제목과 인증샷 카드에 표시될 아이 이름이나 애칭을 적어주세요.</p>
+      <input id="childNameInput" type="text" maxlength="16" placeholder="예: 서인이, 지우, 우리 공주님"
+        class="w-full text-xl bg-amber-50 border-2 border-amber-200 rounded-2xl px-4 py-3 focus:outline-none focus:border-rose-400"
+        onkeydown="if(event.key==='Enter') saveChildName()" />
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('nameModal')" type="button" class="px-4 py-2.5 rounded-2xl text-lg bg-stone-100 text-slate-700">취소</button>
+        <button onclick="saveChildName()" type="button" class="px-5 py-2.5 rounded-2xl text-lg bg-rose-500 text-white shadow-sm">저장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 할 일 추가 모달 -->
+  <div id="addTaskModal" class="fixed inset-0 bg-black/50 z-[10000] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 border-2 border-[#E7E2D8] shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="addTaskModalTitle" class="text-2xl text-slate-900">➕ 새 할 일 추가하기</h3>
+        <button onclick="closeModal('addTaskModal')" type="button" class="text-2xl text-slate-400 hover:text-slate-700">✕</button>
+      </div>
+
+      <div>
+        <label class="block text-base text-slate-600 mb-1.5">어느 칸에 넣을까요?</label>
+        <select id="addTaskSectionSelect" class="w-full text-lg bg-stone-50 border-2 border-[#E7E2D8] rounded-2xl px-4 py-3"></select>
+      </div>
+
+      <div>
+        <label class="block text-base text-slate-600 mb-1.5">아이콘 고르기</label>
+        <div id="iconPickerGrid" class="grid grid-cols-6 gap-2"></div>
+      </div>
+
+      <div>
+        <label class="block text-base text-slate-600 mb-1.5">할 일 이름</label>
+        <input id="addTaskTitleInput" type="text" maxlength="26" placeholder="예: 물통 챙기기, 피아노 연습하기"
+          class="w-full text-xl bg-amber-50 border-2 border-amber-200 rounded-2xl px-4 py-3 focus:outline-none focus:border-amber-500"
+          onkeydown="if(event.key==='Enter') confirmAddTask()" />
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('addTaskModal')" type="button" class="px-4 py-2.5 rounded-2xl text-lg bg-stone-100 text-slate-700">취소</button>
+        <button onclick="confirmAddTask()" type="button" class="px-5 py-2.5 rounded-2xl text-lg bg-indigo-600 text-white shadow-sm">추가하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 날씨 & 기온별 옷차림 선택 모달 -->
+  <div id="weatherModal" class="fixed inset-0 bg-black/50 z-[10000] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 border-2 border-[#E7E2D8] shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-2xl text-slate-900">🌡️ 오늘 날씨 & 추천 옷차림 설정</h3>
+        <button onclick="closeModal('weatherModal')" type="button" class="text-2xl text-slate-400 hover:text-slate-700">✕</button>
+      </div>
+
+      <button onclick="fetchLiveWeather()" type="button"
+        class="w-full py-3 rounded-2xl text-lg bg-sky-500 hover:bg-sky-600 text-white shadow-sm transition">
+        📍 내 위치 실시간 날씨 자동으로 불러오기
+      </button>
+
+      <div class="border-t border-stone-200 pt-3">
+        <p class="text-base text-slate-600 mb-2">또는 오늘 날씨·기온을 직접 선택하세요:</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button onclick="applyManualWeather(2, '❄️', '매우 추움')" type="button" class="p-3 rounded-2xl bg-blue-50 border border-blue-200 text-left text-base hover:bg-blue-100">
+            ❄️ 4°C 이하 · 한파/매우 추움
+          </button>
+          <button onclick="applyManualWeather(7, '🧥', '쌀쌀함')" type="button" class="p-3 rounded-2xl bg-indigo-50 border border-indigo-200 text-left text-base hover:bg-indigo-100">
+            🧥 5~9°C · 겨울/초봄 쌀쌀함
+          </button>
+          <button onclick="applyManualWeather(14, '⛅', '선선함')" type="button" class="p-3 rounded-2xl bg-sky-50 border border-sky-200 text-left text-base hover:bg-sky-100">
+            ⛅ 10~16°C · 맑고 선선함
+          </button>
+          <button onclick="applyManualWeather(20, '☀️', '포근함')" type="button" class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-left text-base hover:bg-emerald-100">
+            ☀️ 17~22°C · 따뜻하고 포근함
+          </button>
+          <button onclick="applyManualWeather(26, '🌞', '더움')" type="button" class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-left text-base hover:bg-amber-100">
+            🌞 23°C 이상 · 여름/더운 날씨
+          </button>
+          <button onclick="applyManualWeather(15, '☔', '비·눈 오는 날')" type="button" class="p-3 rounded-2xl bg-cyan-50 border border-cyan-200 text-left text-base hover:bg-cyan-100">
+            ☔ 비 또는 눈 오는 날 (우산!)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 1,000별 칭찬스티커판 & 소원 교환 모달 -->
+  <div id="praiseModal" class="fixed inset-0 bg-black/50 z-[10000] hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 border-2 border-yellow-300 shadow-2xl space-y-5 my-auto">
+      <div class="flex items-center justify-between border-b border-yellow-100 pb-3">
+        <div>
+          <h3 class="text-2xl sm:text-3xl text-amber-950">⭐ 1,000별 칭찬스티커 & 소원함</h3>
+          <p class="text-base text-slate-600 mt-0.5">할 일을 완료하거나 칭찬을 받아 별을 모아 소원을 이뤄요!</p>
+        </div>
+        <button onclick="closeModal('praiseModal')" type="button" class="text-2xl text-slate-400 hover:text-slate-700">✕</button>
+      </div>
+
+      <div class="bg-amber-50/90 border-2 border-amber-200 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <span class="text-xl text-amber-950">현재 모은 별: <strong id="modalStarCount" class="text-2xl text-rose-600">0</strong> / 1,000별</span>
+          <button onclick="giveBonusPraise()" type="button"
+            class="px-4 py-2 rounded-xl text-base bg-amber-400 hover:bg-amber-500 text-amber-950 border border-amber-500 shadow-sm">
+            🌟 부모님 +100별 선물
+          </button>
+        </div>
+        <div id="stickerBoardGrid" class="grid grid-cols-5 gap-2.5"></div>
+      </div>
+
+      <div class="space-y-3">
+        <h4 class="text-xl text-slate-900">🎁 모은 별로 소원 교환하기</h4>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button onclick="redeemWish(100, '달콤한 간식·스티커 선물')" type="button"
+            class="p-3 rounded-2xl bg-pink-50 hover:bg-pink-100 border-2 border-pink-200 text-center transition">
+            <div class="text-2xl">🍦</div>
+            <div class="text-base text-slate-800 mt-1">간식·스티커</div>
+            <div class="text-sm text-pink-700 mt-0.5">100별 사용</div>
+          </button>
+          <button onclick="redeemWish(250, '좋아하는 책·보드게임 시간')" type="button"
+            class="p-3 rounded-2xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-200 text-center transition">
+            <div class="text-2xl">🎲</div>
+            <div class="text-base text-slate-800 mt-1">책·게임 1판</div>
+            <div class="text-sm text-sky-700 mt-0.5">250별 사용</div>
+          </button>
+          <button onclick="redeemWish(500, '신나는 키즈카페·외식 나들이')" type="button"
+            class="p-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-200 text-center transition">
+            <div class="text-2xl">🎡</div>
+            <div class="text-base text-slate-800 mt-1">나들이·외식</div>
+            <div class="text-sm text-emerald-700 mt-0.5">500별 사용</div>
+          </button>
+          <button onclick="redeemWish(1000, '1,000별 대성공! 특별 장난감·소원권')" type="button"
+            class="p-3 rounded-2xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-400 text-center transition">
+            <div class="text-2xl">👑</div>
+            <div class="text-base text-amber-950 mt-1">특별 대왕 소원</div>
+            <div class="text-sm text-amber-800 mt-0.5">1,000별 사용</div>
+          </button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2 pt-1">
+          <input id="customWishName" type="text" placeholder="직접 소원 적기 (예: 주말에 동물원 가기)"
+            class="flex-1 text-base bg-stone-50 border-2 border-[#E7E2D8] rounded-2xl px-3.5 py-2.5" />
+          <select id="customWishCost" class="text-base bg-stone-50 border-2 border-[#E7E2D8] rounded-2xl px-3 py-2.5">
+            <option value="100">100별</option>
+            <option value="250">250별</option>
+            <option value="500">500별</option>
+            <option value="1000">1,000별</option>
+          </select>
+          <button onclick="redeemCustomWish()" type="button"
+            class="px-4 py-2.5 rounded-2xl text-base bg-rose-500 hover:bg-rose-600 text-white shrink-0">
+            소원 이루기
+          </button>
+        </div>
+      </div>
+
+      <div id="wishHistoryWrap" class="hidden border-t border-stone-200 pt-3">
+        <div class="text-base text-slate-600 mb-1.5">🏆 최근 이룬 소원 기록</div>
+        <div id="wishHistoryList" class="space-y-1 max-h-28 overflow-y-auto text-base text-slate-800"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. 알림 설정 & 아침 8시 등원 알림 모달 -->
+  <div id="alarmModal" class="fixed inset-0 bg-black/50 z-[10000] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 border-2 border-[#E7E2D8] shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-2xl text-slate-900">🔔 하루 일과 알림 관리</h3>
+        <button onclick="closeModal('alarmModal')" type="button" class="text-2xl text-slate-400 hover:text-slate-700">✕</button>
+      </div>
+      <p class="text-base text-slate-600">평일(월~금) 아침 8시에는 자동으로 등원·등교 알림이 울립니다. (주말 자동 휴무)</p>
+
+      <div class="flex gap-2">
+        <input id="newAlarmTime" type="time" value="16:30" class="text-lg bg-stone-50 border-2 border-[#E7E2D8] rounded-2xl px-3 py-2" />
+        <input id="newAlarmLabel" type="text" placeholder="알림 내용 (예: 숙제할 시간!)"
+          class="flex-1 text-base bg-stone-50 border-2 border-[#E7E2D8] rounded-2xl px-3 py-2" />
+        <button onclick="addCustomAlarm()" type="button" class="px-4 py-2 rounded-2xl text-base bg-indigo-600 text-white shrink-0">추가</button>
+      </div>
+
+      <div id="alarmListContainer" class="space-y-2 max-h-52 overflow-y-auto"></div>
+
+      <div class="flex justify-between items-center pt-2 border-t border-stone-200">
+        <button onclick="triggerMorningRingModal('지금은 알림 미리보기 시간이에요! 씩씩하게 등원·등교 준비해요! 🌈')" type="button"
+          class="px-4 py-2 rounded-2xl text-base bg-amber-100 text-amber-900 border border-amber-300">
+          🔊 알림 화면 미리보기
+        </button>
+        <button onclick="closeModal('alarmModal')" type="button" class="px-4 py-2 rounded-2xl text-base bg-stone-100 text-slate-700">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8시 등원·맞춤 알림 대형 팝업 -->
+  <div id="ringPopupModal" class="fixed inset-0 bg-amber-500/90 z-[10040] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-8 border-4 border-amber-300 shadow-2xl text-center space-y-5">
+      <div class="text-6xl">🎒🌈</div>
+      <h3 id="ringPopupTitle" class="text-3xl sm:text-4xl text-slate-900 leading-snug">
+        아침 8시예요! 씩씩하게 등원·등교할 시간이에요!
+      </h3>
+      <p id="ringPopupQuote" class="text-xl text-amber-800 bg-amber-50 p-4 rounded-2xl border border-amber-200">
+        오늘도 반짝반짝 빛나는 하루 보내고 와! 사랑해 ❤️
+      </p>
+      <button onclick="closeModal('ringPopupModal')" type="button"
+        class="w-full py-4 rounded-2xl text-2xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg">
+        네! 씩씩하게 다녀오겠습니다! 🙋
+      </button>
+    </div>
+  </div>
+
+  <!-- 6. 평일 등원·하원 인증샷 촬영 & 자동 파일 저장 모달 -->
+  <div id="cameraModal" class="fixed inset-0 bg-black/60 z-[10010] hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 border-2 border-[#E7E2D8] shadow-2xl space-y-4 my-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="cameraModalTitle" class="text-2xl text-slate-900">📸 등원 인증샷 찍기</h3>
+        <button onclick="closeCameraModal()" type="button" class="text-2xl text-slate-400 hover:text-slate-700">✕</button>
+      </div>
+
+      <div class="bg-sky-50 border border-sky-200 rounded-2xl px-3.5 py-2 text-sm sm:text-base text-sky-900">
+        💾 촬영하거나 카드를 만들면 <strong>파일이 자동 다운로드</strong>되고 <strong>사진첩에도 계속 보관</strong>됩니다!
+      </div>
+
+      <div class="relative w-full aspect-[4/3] bg-stone-900 rounded-2xl overflow-hidden flex items-center justify-center border-2 border-stone-200">
+        <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+        <img id="capturedPreviewImg" src="" alt="인증샷 미리보기" class="hidden w-full h-full object-contain bg-amber-50" />
+        <div id="cameraFallbackHint" class="hidden text-center text-white p-4 space-y-2">
+          <div class="text-4xl">📷</div>
+          <p class="text-lg">카메라 연결이 제한된 환경이에요.<br/>아래 앨범 선택 또는 캐릭터 인증카드를 이용해 주세요!</p>
+        </div>
+      </div>
+
+      <div id="cameraCaptureControls" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <button onclick="snapLiveCamera()" type="button"
+          class="py-3 px-3 rounded-2xl text-lg bg-rose-500 hover:bg-rose-600 text-white shadow-sm">
+          📸 찰칵! 찍기
+        </button>
+        <label class="py-3 px-3 rounded-2xl text-lg bg-sky-100 hover:bg-sky-200 text-sky-950 text-center cursor-pointer border border-sky-300">
+          🖼️ 앨범 선택
+          <input type="file" accept="image/*" onchange="handleAlbumUpload(event)" class="hidden" />
+        </label>
+        <button onclick="createStickerCertCard()" type="button"
+          class="py-3 px-3 rounded-2xl text-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300">
+          🧸 캐릭터 카드
+        </button>
+      </div>
+
+      <div id="cameraShareControls" class="hidden space-y-2">
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="shareCertToKakao()" type="button"
+            class="py-3 px-4 rounded-2xl text-lg bg-yellow-300 hover:bg-yellow-400 text-stone-900 border border-yellow-400 shadow-sm">
+            💬 엄마·아빠 카톡 보내기
+          </button>
+          <button onclick="downloadCertImage()" type="button"
+            class="py-3 px-4 rounded-2xl text-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">
+            💾 파일 다시 저장하기
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="retakeCamera()" type="button"
+            class="py-2.5 rounded-2xl text-base bg-stone-100 hover:bg-stone-200 text-slate-700">
+            🔄 새로 찍기
+          </button>
+          <button onclick="closeCameraModal(); openAlbumModal();" type="button"
+            class="py-2.5 rounded-2xl text-base bg-purple-100 hover:bg-purple-200 text-purple-950 border border-purple-200">
+            🖼️ 누적 사진첩 보기
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. 우리 아이 등하원 누적 사진첩(갤러리) 모달 -->
+  <div id="albumModal" class="fixed inset-0 bg-black/60 z-[10015] hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-4xl w-full p-5 sm:p-6 border-2 border-purple-200 shadow-2xl space-y-4 my-auto max-h-[90dvh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-purple-100 pb-3 shrink-0">
+        <div>
+          <h3 class="text-2xl sm:text-3xl text-purple-950">🖼️ 우리 아이 등하원 사진첩 (누적 앨범)</h3>
+          <p class="text-sm sm:text-base text-slate-600 mt-0.5">매일 찍은 등원·하원 인증샷이 날짜별로 계속 저장됩니다. (최대 40장 보관)</p>
+        </div>
+        <button onclick="closeModal('albumModal')" type="button" class="text-2xl text-slate-400 hover:text-slate-700">✕</button>
+      </div>
+
+      <!-- 필터 버튼 -->
+      <div class="flex items-center justify-between flex-wrap gap-2 shrink-0">
+        <div class="inline-flex rounded-2xl bg-purple-50 p-1 border border-purple-200">
+          <button id="albumFilterAll" onclick="setAlbumFilter('all')" type="button"
+            class="px-3.5 py-1.5 rounded-xl text-base bg-purple-600 text-white">전체 보기</button>
+          <button id="albumFilterMorning" onclick="setAlbumFilter('morning')" type="button"
+            class="px-3.5 py-1.5 rounded-xl text-base text-purple-900">🌅 등원샷만</button>
+          <button id="albumFilterAfternoon" onclick="setAlbumFilter('afternoon')" type="button"
+            class="px-3.5 py-1.5 rounded-xl text-base text-purple-900">🎒 하원샷만</button>
+        </div>
+        <span id="albumCountLabel" class="text-base text-purple-900 bg-purple-50 px-3 py-1 rounded-full border border-purple-200">
+          총 0장 저장됨
+        </span>
+      </div>
+
+      <!-- 앨범 그리드 -->
+      <div id="albumGridContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 overflow-y-auto pr-1 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- 8. 전체 비우기 / 기본항목 복원 확인 모달 -->
+  <div id="confirmModal" class="fixed inset-0 bg-black/50 z-[10020] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 border-2 border-[#E7E2D8] shadow-2xl space-y-4">
+      <h3 id="confirmModalTitle" class="text-2xl text-slate-900">확인해 주세요</h3>
+      <p id="confirmModalDesc" class="text-lg text-slate-600 leading-relaxed">현재 탭의 목록을 모두 비울까요?</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('confirmModal')" type="button" class="px-4 py-2.5 rounded-2xl text-lg bg-stone-100 text-slate-700">취소</button>
+        <button id="confirmModalOkBtn" type="button" class="px-5 py-2.5 rounded-2xl text-lg bg-rose-500 text-white">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="certCanvas" width="720" height="612" class="hidden"></canvas>
+
+  <script>
+    const STORAGE_KEY = 'kindergarten_school_dashboard_v6';
+    const MAX_ALBUM_PHOTOS = 40;
+
+    const DEFAULT_MORNING_TASKS = [
+      { id: 'm1', icon: '💦', title: '세수하기', done: false },
+      { id: 'm2', icon: '🪥', title: '양치하기', done: false },
+      { id: 'm3', icon: '👕', title: '혼자 옷 입기', done: false },
+      { id: 'm4', icon: '🍚', title: '아침 밥 먹기', done: false },
+      { id: 'm5', icon: '🪞', title: '옷매무새 다듬기', done: false },
+      { id: 'm6', icon: '🧸', title: '이불·자리 정리하기', done: false }
+    ];
+
+    const DEFAULT_AFTERNOON_TASKS = [
+      { id: 'a1', icon: '🧼', title: '손·발 깨끗이 씻기', done: false },
+      { id: 'a2', icon: '🎒', title: '가방·알림장 정리하기', done: false },
+      { id: 'a3', icon: '✏️', title: '오늘 숙제하기', done: false },
+      { id: 'a4', icon: '📖', title: '공부하기·책 읽기', done: false },
+      { id: 'a5', icon: '🧦', title: '빨래통에 양말 넣기', done: false },
+      { id: 'a6', icon: '🛏️', title: '내일 준비물 챙기기', done: false }
+    ];
+
+    const DEFAULT_OUTDOOR_TASKS = [
+      { id: 'o1', icon: '🛝', title: '공원·놀이터에서 뛰어놀기', done: false },
+      { id: 'o2', icon: '🚲', title: '자전거·킥보드 타기', done: false },
+      { id: 'o3', icon: '📚', title: '도서관에서 재미있는 책 빌리기', done: false },
+      { id: 'o4', icon: '🍝', title: '가족과 맛있는 외식·간식 먹기', done: false },
+      { id: 'o5', icon: '⚽', title: '공놀이·줄넘기 신나게 하기', done: false },
+      { id: 'o6', icon: '🌿', title: '자연 관찰하며 산책하기', done: false }
+    ];
+
+    const DEFAULT_INDOOR_TASKS = [
+      { id: 'i1', icon: '🧱', title: '블록·레고로 멋진 성 만들기', done: false },
+      { id: 'i2', icon: '🎲', title: '엄마·아빠와 보드게임 한 판', done: false },
+      { id: 'i3', icon: '🎨', title: '그림 그리기·종이접기 놀이', done: false },
+      { id: 'i4', icon: '🍿', title: '팝콘 먹으며 만화 영화 보기', done: false },
+      { id: 'i5', icon: '🍪', title: '간단한 간식 함께 만들기', done: false },
+      { id: 'i6', icon: '🧸', title: '인형·역할놀이하며 놀기', done: false }
+    ];
+
+    const DAILY_QUOTES = [
+      '스스로 준비하는 우리 아이가 세상에서 제일 멋지고 대견해!',
+      '오늘도 씩씩하게 웃으며 출발하는 너를 항상 응원해 ❤️',
+      '작은 약속 하나씩 지키는 모습이 정말 최고야!',
+      '실수해도 괜찮아! 해보는 용기가 가장 빛난단다 ✨',
+      '우리 집의 보물! 오늘도 즐겁고 행복한 하루 보내자 🌈',
+      '친절한 말 한마디와 환한 미소가 너를 더욱 빛나게 해!',
+      '하나씩 차근차근 해내는 우리 아이, 정말 자랑스러워 👏'
+    ];
+
+    const ICON_CHOICES = ['💦', '🪥', '👕', '🍚', '🎒', '✏️', '📖', '🧼', '🧸', '🛝', '🚲', '🎨', '🎲', '🍿', '🎹', '⚽', '🌟', '❤️'];
+
+    function cloneList(list) {
+      return list.map(item => ({ ...item }));
+    }
+
+    /* 로컬 날짜 키(YYYY-MM-DD) 반환 */
+    function getTodayDateKey(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    let state = {
+      childName: '우리 아이',
+      mode: 'weekday',
+      lastResetDate: getTodayDateKey(),
+      stars: 0,
+      wishHistory: [],
+      quoteIndex: new Date().getDate() % DAILY_QUOTES.length,
+      weather: { temp: 14, icon: '⛅', desc: '맑고 선선해요' },
+      morningTasks: cloneList(DEFAULT_MORNING_TASKS),
+      afternoonTasks: cloneList(DEFAULT_AFTERNOON_TASKS),
+      outdoorTasks: cloneList(DEFAULT_OUTDOOR_TASKS),
+      indoorTasks: cloneList(DEFAULT_INDOOR_TASKS),
+      photos: { morning: '', afternoon: '' },
+      albumPhotos: [], // { id, type, dateKey, dateLabel, timeLabel, summary, dataUrl }
+      alarms: [
+        { id: 'al_default', time: '08:00', label: '아침 8시! 씩씩하게 등원·등교할 시간이에요!', weekdayOnly: true, enabled: true }
+      ]
+    };
+
+    let selectedNewIcon = '🌟';
+    let currentCameraType = 'morning';
+    let activeMediaStream = null;
+    let currentCertDataUrl = '';
+    let currentCertFilename = '';
+    let albumFilter = 'all';
+    let wakeLockSentinel = null;
+    let isWakeLockDesired = true;
+    let isWakeLockActive = false;
+    let isVirtualFullscreen = false;
+    let lastRungMinuteKey = '';
+
+    /* ================= 매일 자정 할 일 자동 리셋 검사 ================= */
+    function checkAndPerformDailyReset(showNotice = true) {
+      const todayKey = getTodayDateKey();
+      if (!state.lastResetDate) {
+        state.lastResetDate = todayKey;
+        saveState();
+        return false;
+      }
+
+      if (state.lastResetDate !== todayKey) {
+        // 모든 평일·주말 할 일의 완료 체크(done)를 false로 초기화 (별·소원·앨범·항목구성은 유지)
+        ['morningTasks', 'afternoonTasks', 'outdoorTasks', 'indoorTasks'].forEach(listKey => {
+          if (Array.isArray(state[listKey])) {
+            state[listKey].forEach(item => {
+              item.done = false;
+            });
+          }
+        });
+        state.lastResetDate = todayKey;
+        state.quoteIndex = new Date().getDate() % DAILY_QUOTES.length;
+        saveState();
+        renderAllBoards();
+
+        if (showNotice) {
+          showToast('🌅 새로운 하루가 시작되어 오늘의 할 일이 새로 준비되었어요!');
+        }
+        return true;
+      }
+      return false;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('kindergarten_school_dashboard_v5');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...state,
+            ...parsed,
+            weather: { ...state.weather, ...(parsed.weather || {}) },
+            photos: { ...state.photos, ...(parsed.photos || {}) }
+          };
+          if (!Array.isArray(state.morningTasks)) state.morningTasks = cloneList(DEFAULT_MORNING_TASKS);
+          if (!Array.isArray(state.afternoonTasks)) state.afternoonTasks = cloneList(DEFAULT_AFTERNOON_TASKS);
+          if (!Array.isArray(state.outdoorTasks)) state.outdoorTasks = cloneList(DEFAULT_OUTDOOR_TASKS);
+          if (!Array.isArray(state.indoorTasks)) state.indoorTasks = cloneList(DEFAULT_INDOOR_TASKS);
+          if (!Array.isArray(state.alarms)) state.alarms = [];
+          if (!Array.isArray(state.wishHistory)) state.wishHistory = [];
+          if (!Array.isArray(state.albumPhotos)) state.albumPhotos = [];
+        }
+      } catch (e) {
+        console.warn('저장된 데이터 불러오기 오류:', e);
+      }
+
+      // 앱 로드 시 날짜가 바뀌었으면 즉시 할 일 완료 체크 리셋
+      checkAndPerformDailyReset(true);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // 용량 초과 시 가장 오래된 앨범 사진부터 정리 후 재시도
+        if (Array.isArray(state.albumPhotos) && state.albumPhotos.length > 5) {
+          state.albumPhotos = state.albumPhotos.slice(0, Math.max(5, state.albumPhotos.length - 5));
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          } catch (e2) {
+            console.warn('로컬 저장 용량 한계:', e2);
+          }
+        }
+      }
+    }
+
+    function playCheerSound(type = 'check') {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const notes = type === 'fanfare'
+          ? [523.25, 659.25, 783.99, 1046.5]
+          : type === 'alarm'
+            ? [587.33, 783.99, 880, 1046.5]
+            : [587.33, 880];
+
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+          gain.gain.setValueAtTime(0.18, now + idx * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.09);
+          osc.stop(now + idx * 0.09 + 0.26);
+        });
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      const text = document.getElementById('toastText');
+      text.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 3000);
+    }
+
+    /* ================= 꽉찬화면 / 원래크기 전환 ================= */
+    function updateFullscreenButtonUI() {
+      const isNativeFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      const active = isNativeFull || isVirtualFullscreen;
+      const iconEl = document.getElementById('fullscreenIcon');
+      const labelEl = document.getElementById('fullscreenLabel');
+      const btn = document.getElementById('fullscreenBtn');
+
+      if (active) {
+        iconEl.textContent = '🔲';
+        labelEl.textContent = '원래크기';
+        btn.classList.remove('bg-amber-600', 'hover:bg-amber-700', 'border-amber-700');
+        btn.classList.add('bg-slate-800', 'hover:bg-slate-900', 'border-slate-900');
+      } else {
+        iconEl.textContent = '🖥️';
+        labelEl.textContent = '꽉찬화면';
+        btn.classList.remove('bg-slate-800', 'hover:bg-slate-900', 'border-slate-900');
+        btn.classList.add('bg-amber-600', 'hover:bg-amber-700', 'border-amber-700');
+      }
+    }
+
+    async function toggleFullScreenMode() {
+      const isNativeFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      const currentlyFull = isNativeFull || isVirtualFullscreen;
+
+      if (currentlyFull) {
+        isVirtualFullscreen = false;
+        document.body.classList.remove('lockscreen-full');
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
+          }
+        } catch (e) {}
+        updateFullscreenButtonUI();
+        showToast('원래 화면 크기로 돌아왔어요.');
+      } else {
+        isVirtualFullscreen = true;
+        document.body.classList.add('lockscreen-full');
+        try {
+          const docEl = document.documentElement;
+          if (docEl.requestFullscreen) {
+            await docEl.requestFullscreen();
+          } else if (docEl.webkitRequestFullscreen) {
+            docEl.webkitRequestFullscreen();
+          }
+        } catch (e) {}
+        updateFullscreenButtonUI();
+        showToast('🖥️ 꽉 찬 화면으로 전환했어요!');
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && !isVirtualFullscreen) {
+        document.body.classList.remove('lockscreen-full');
+      }
+      updateFullscreenButtonUI();
+    });
+
+    /* ================= 상시 켜짐 (실제 활성 상태 추적 + 첫 터치 재시도) ================= */
+    function updateWakeLockButtonUI() {
+      const btn = document.getElementById('wakeLockBtn');
+      if (!btn) return;
+      if (!isWakeLockDesired) {
+        btn.textContent = '🌙 상시 켜짐 OFF';
+        btn.className = 'px-3.5 py-2.5 rounded-2xl text-base bg-stone-100 text-slate-600 border-2 border-[#E7E2D8] shadow-sm active:scale-95 transition';
+      } else if (isWakeLockActive) {
+        btn.textContent = '☀️ 상시 켜짐 ON';
+        btn.className = 'px-3.5 py-2.5 rounded-2xl text-base bg-emerald-100 text-emerald-950 border-2 border-emerald-400 shadow-sm active:scale-95 transition';
+      } else {
+        btn.textContent = '👆 터치 시 상시 켜짐';
+        btn.className = 'px-3.5 py-2.5 rounded-2xl text-base bg-amber-100 text-amber-950 border-2 border-amber-300 shadow-sm active:scale-95 transition';
+      }
+    }
+
+    async function requestWakeLock(fromUserGesture = false) {
+      if (!isWakeLockDesired) return false;
+      try {
+        if ('wakeLock' in navigator) {
+          if (wakeLockSentinel && !wakeLockSentinel.released) {
+            isWakeLockActive = true;
+            updateWakeLockButtonUI();
+            return true;
+          }
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          isWakeLockActive = true;
+          wakeLockSentinel.addEventListener('release', () => {
+            isWakeLockActive = false;
+            updateWakeLockButtonUI();
+          });
+          updateWakeLockButtonUI();
+          return true;
+        }
+      } catch (e) {
+        isWakeLockActive = false;
+        updateWakeLockButtonUI();
+        if (fromUserGesture) {
+          showToast('⚠️ 미리보기 창에서는 브라우저가 화면 꺼짐 방지를 제한해요. Safari/크롬에서 직접 열어 주세요!');
+        }
+      }
+      return false;
+    }
+
+    async function toggleWakeLock() {
+      isWakeLockDesired = !isWakeLockDesired;
+      if (isWakeLockDesired) {
+        const ok = await requestWakeLock(true);
+        if (ok) {
+          showToast('☀️ 화면이 꺼지지 않도록 상시 켜짐을 켰어요!');
+        }
+      } else {
+        isWakeLockActive = false;
+        try {
+          if (wakeLockSentinel) {
+            await wakeLockSentinel.release();
+            wakeLockSentinel = null;
+          }
+        } catch (e) {}
+        updateWakeLockButtonUI();
+        showToast('🌙 상시 켜짐을 껐어요.');
+      }
+    }
+
+    document.addEventListener('pointerdown', () => {
+      if (isWakeLockDesired && !isWakeLockActive) {
+        requestWakeLock(false);
+      }
+    }, { passive: true });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        checkAndPerformDailyReset(true);
+        if (isWakeLockDesired) {
+          requestWakeLock(false);
+        }
+      }
+    });
+
+    /* ================= 실시간 시계 & 자정 넘어갈 때 자동 리셋 & 알림 ================= */
+    function updateClockAndDate() {
+      // 켜둔 상태에서 자정(00:00:00)이 넘어가는 순간 자동 리셋
+      checkAndPerformDailyReset(true);
+
+      const now = new Date();
+      const hours = now.getHours();
+      const minutes = now.getMinutes();
+      const seconds = now.getSeconds();
+      const ampm = hours < 12 ? '오전' : '오후';
+      const displayHour = String(hours % 12 === 0 ? 12 : hours % 12).padStart(2, '0');
+      const displayMin = String(minutes).padStart(2, '0');
+      const displaySec = String(seconds).padStart(2, '0');
+
+      document.getElementById('liveClockText').textContent = `${ampm} ${displayHour}:${displayMin}:${displaySec}`;
+
+      const weekDays = ['일', '월', '화', '수', '목', '금', '토'];
+      const dayIdx = now.getDay();
+      const isWeekendDay = dayIdx === 0 || dayIdx === 6;
+
+      document.getElementById('liveDateText').textContent =
+        `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 (${weekDays[dayIdx]})`;
+
+      const badge = document.getElementById('dayTypeBadge');
+      if (isWeekendDay) {
+        badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm bg-rose-100 text-rose-900 border border-rose-200';
+        badge.textContent = '🎈 신나는 주말이에요! (등원 알람 자동 휴무)';
+      } else {
+        badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm bg-sky-100 text-sky-900 border border-sky-200';
+        badge.textContent = '🏫 씩씩한 평일 등교·등원일';
+      }
+
+      if (seconds === 0) {
+        const hhmm = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+        const minuteKey = `${now.toDateString()}_${hhmm}`;
+        if (lastRungMinuteKey !== minuteKey) {
+          state.alarms.forEach(al => {
+            if (!al.enabled) return;
+            if (al.weekdayOnly && isWeekendDay) return;
+            if (al.time === hhmm) {
+              lastRungMinuteKey = minuteKey;
+              triggerMorningRingModal(al.label);
+            }
+          });
+        }
+      }
+    }
+
+    function triggerMorningRingModal(titleText) {
+      document.getElementById('ringPopupTitle').textContent = titleText;
+      document.getElementById('ringPopupQuote').textContent = DAILY_QUOTES[state.quoteIndex % DAILY_QUOTES.length];
+      playCheerSound('alarm');
+      openModal('ringPopupModal');
+    }
+
+    /* ================= 평일 / 주말 엄격 분리 전환 ================= */
+    function switchMode(newMode) {
+      state.mode = newMode;
+      saveState();
+
+      const weekdayTabBtn = document.getElementById('tabWeekdayBtn');
+      const weekendTabBtn = document.getElementById('tabWeekendBtn');
+      const weekdayBoard = document.getElementById('weekdayBoard');
+      const weekendBoard = document.getElementById('weekendBoard');
+      const weekdayHeaderPhotos = document.getElementById('weekdayHeaderPhotoGroup');
+
+      if (newMode === 'weekday') {
+        weekdayTabBtn.className = 'px-4 py-2 rounded-xl text-base transition bg-indigo-600 text-white shadow-sm';
+        weekendTabBtn.className = 'px-4 py-2 rounded-xl text-base transition text-slate-700 hover:bg-white/70';
+
+        weekdayBoard.classList.remove('hidden');
+        weekendBoard.classList.add('hidden');
+        weekdayHeaderPhotos.classList.remove('hidden');
+        weekdayHeaderPhotos.classList.add('flex');
+      } else {
+        weekendTabBtn.className = 'px-4 py-2 rounded-xl text-base transition bg-rose-500 text-white shadow-sm';
+        weekdayTabBtn.className = 'px-4 py-2 rounded-xl text-base transition text-slate-700 hover:bg-white/70';
+
+        weekdayBoard.classList.add('hidden');
+        weekendBoard.classList.remove('hidden');
+        weekdayHeaderPhotos.classList.add('hidden');
+        weekdayHeaderPhotos.classList.remove('flex');
+      }
+
+      renderAllBoards();
+    }
+
+    /* ================= 할 일 카드 렌더링 & 토글 ================= */
+    function createTaskCardElement(task, listKey) {
+      const card = document.createElement('div');
+      card.className = `task-card relative flex items-center justify-between gap-2.5 p-3.5 rounded-2xl border-2 cursor-pointer ${
+        task.done
+          ? 'completed border-emerald-300 bg-emerald-50/90'
+          : 'bg-[#FDFBF7] hover:bg-amber-50/60 border-[#E7E2D8]'
+      }`;
+
+      card.onclick = () => toggleTaskDone(listKey, task.id);
+
+      const leftWrap = document.createElement('div');
+      leftWrap.className = 'flex items-center gap-3 min-w-0 flex-1';
+
+      const iconSpan = document.createElement('span');
+      iconSpan.className = 'text-2xl shrink-0';
+      iconSpan.textContent = task.icon;
+
+      const titleSpan = document.createElement('span');
+      titleSpan.className = `task-title-text text-slate-900 ${task.done ? 'line-through text-emerald-900/80' : ''}`;
+      titleSpan.textContent = task.title;
+
+      leftWrap.appendChild(iconSpan);
+      leftWrap.appendChild(titleSpan);
+
+      const rightWrap = document.createElement('div');
+      rightWrap.className = 'flex items-center gap-2 shrink-0';
+
+      const statusPill = document.createElement('span');
+      if (task.done) {
+        statusPill.className = 'stamp-badge px-3 py-1 rounded-full text-xs sm:text-sm bg-emerald-500 text-white shadow-sm whitespace-nowrap';
+        statusPill.textContent = '🌸 완료!';
+      } else {
+        statusPill.className = 'px-3 py-1 rounded-full text-xs sm:text-sm bg-white text-slate-500 border border-stone-200 whitespace-nowrap';
+        statusPill.textContent = '완료 터치';
+      }
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.title = '이 항목 삭제하기';
+      delBtn.className = 'w-8 h-8 rounded-full bg-white hover:bg-rose-100 text-stone-400 hover:text-rose-600 border border-stone-200 flex items-center justify-center text-base transition shrink-0';
+      delBtn.textContent = '✕';
+      delBtn.onclick = (e) => {
+        e.stopPropagation();
+        deleteSingleTask(listKey, task.id);
+      };
+
+      rightWrap.appendChild(statusPill);
+      rightWrap.appendChild(delBtn);
+
+      card.appendChild(leftWrap);
+      card.appendChild(rightWrap);
+      return card;
+    }
+
+    function renderTaskSection(listKey, containerId, badgeId) {
+      const list = state[listKey] || [];
+      const container = document.getElementById(containerId);
+      container.innerHTML = '';
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full text-center py-8 px-4 rounded-2xl bg-stone-50 border-2 border-dashed border-stone-200 text-slate-500 text-lg">
+            등록된 항목이 없어요. 상단의 <strong>➕ 할 일</strong> 또는 <strong>🔄 기본항목 복원</strong>을 눌러보세요!
+          </div>
+        `;
+      } else {
+        list.forEach(task => {
+          container.appendChild(createTaskCardElement(task, listKey));
+        });
+      }
+
+      const doneCount = list.filter(t => t.done).length;
+      document.getElementById(badgeId).textContent = `${doneCount} / ${list.length} 완료`;
+    }
+
+    function renderAllBoards() {
+      document.getElementById('childNameDisplay').textContent = state.childName || '우리 아이';
+      document.getElementById('headerStarCount').textContent = state.stars.toLocaleString();
+      document.getElementById('headerAlbumCount').textContent = state.albumPhotos.length;
+      document.getElementById('dailyQuoteText').textContent = DAILY_QUOTES[state.quoteIndex % DAILY_QUOTES.length];
+
+      document.getElementById('weatherEmoji').textContent = state.weather.icon;
+      document.getElementById('weatherTempText').textContent = `현재 ${state.weather.temp}°C · ${state.weather.desc}`;
+      document.getElementById('outfitAdviceText').textContent = getOutfitAdvice(state.weather.temp, state.weather.icon);
+
+      renderTaskSection('morningTasks', 'morningTaskList', 'morningProgressBadge');
+      renderTaskSection('afternoonTasks', 'afternoonTaskList', 'afternoonProgressBadge');
+      renderTaskSection('outdoorTasks', 'outdoorTaskList', 'outdoorProgressBadge');
+      renderTaskSection('indoorTasks', 'indoorTaskList', 'indoorProgressBadge');
+
+      updatePhotoThumbnails();
+    }
+
+    function toggleTaskDone(listKey, taskId) {
+      const list = state[listKey];
+      const target = list.find(t => t.id === taskId);
+      if (!target) return;
+
+      target.done = !target.done;
+      if (target.done) {
+        state.stars = Math.min(1000, state.stars + 20);
+        playCheerSound('check');
+        showToast(`🌸 "${target.title}" 완료! (+20별 적립)`);
+      } else {
+        state.stars = Math.max(0, state.stars - 20);
+      }
+      saveState();
+      renderAllBoards();
+    }
+
+    function deleteSingleTask(listKey, taskId) {
+      state[listKey] = state[listKey].filter(t => t.id !== taskId);
+      saveState();
+      renderAllBoards();
+      showToast('항목을 삭제했어요.');
+    }
+
+    function pickRandomWeekendActivity() {
+      const allWeekend = [
+        ...state.outdoorTasks.filter(t => !t.done),
+        ...state.indoorTasks.filter(t => !t.done)
+      ];
+      const pool = allWeekend.length > 0 ? allWeekend : [...state.outdoorTasks, ...state.indoorTasks];
+      if (pool.length === 0) {
+        showToast('먼저 주말 할 일을 추가해 주세요!');
+        return;
+      }
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      playCheerSound('fanfare');
+      showToast(`🎲 오늘의 추천 놀이: ${chosen.icon} ${chosen.title}!`);
+    }
+
+    /* ================= 전체 비우기 & 기본항목 복원 ================= */
+    function openConfirmModal(actionType) {
+      const titleEl = document.getElementById('confirmModalTitle');
+      const descEl = document.getElementById('confirmModalDesc');
+      const okBtn = document.getElementById('confirmModalOkBtn');
+      const tabName = state.mode === 'weekday' ? '평일 할 일' : '주말 할 일';
+
+      if (actionType === 'clearAll') {
+        titleEl.textContent = `🗑️ ${tabName} 전체 비우기`;
+        descEl.textContent = `현재 보고 있는 [${tabName}] 목록을 모두 비울까요? (언제든 '기본항목 복원'으로 되돌릴 수 있어요)`;
+        okBtn.textContent = '모두 비우기';
+        okBtn.className = 'px-5 py-2.5 rounded-2xl text-lg bg-rose-500 text-white';
+        okBtn.onclick = () => {
+          if (state.mode === 'weekday') {
+            state.morningTasks = [];
+            state.afternoonTasks = [];
+          } else {
+            state.outdoorTasks = [];
+            state.indoorTasks = [];
+          }
+          saveState();
+          renderAllBoards();
+          closeModal('confirmModal');
+          showToast(`🗑️ ${tabName} 목록을 모두 비웠어요.`);
+        };
+      } else {
+        titleEl.textContent = `🔄 ${tabName} 기본항목 복원`;
+        descEl.textContent = `[${tabName}] 목록을 처음 기본 약속 항목들로 다시 복원할까요?`;
+        okBtn.textContent = '기본항목 복원';
+        okBtn.className = 'px-5 py-2.5 rounded-2xl text-lg bg-indigo-600 text-white';
+        okBtn.onclick = () => {
+          if (state.mode === 'weekday') {
+            state.morningTasks = cloneList(DEFAULT_MORNING_TASKS);
+            state.afternoonTasks = cloneList(DEFAULT_AFTERNOON_TASKS);
+          } else {
+            state.outdoorTasks = cloneList(DEFAULT_OUTDOOR_TASKS);
+            state.indoorTasks = cloneList(DEFAULT_INDOOR_TASKS);
+          }
+          saveState();
+          renderAllBoards();
+          closeModal('confirmModal');
+          showToast(`🔄 ${tabName} 기본항목을 복원했어요!`);
+        };
+      }
+      openModal('confirmModal');
+    }
+
+    /* ================= 할 일 추가 모달 ================= */
+    function renderIconPicker() {
+      const iconGrid = document.getElementById('iconPickerGrid');
+      iconGrid.innerHTML = '';
+      ICON_CHOICES.forEach(ic => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = ic;
+        btn.className = `text-2xl py-2 rounded-xl border-2 transition ${
+          ic === selectedNewIcon ? 'bg-amber-100 border-amber-500 scale-105' : 'bg-stone-50 border-stone-200'
+        }`;
+        btn.onclick = () => {
+          selectedNewIcon = ic;
+          renderIconPicker();
+        };
+        iconGrid.appendChild(btn);
+      });
+    }
+
+    function openAddTaskModal() {
+      const select = document.getElementById('addTaskSectionSelect');
+      select.innerHTML = '';
+
+      if (state.mode === 'weekday') {
+        document.getElementById('addTaskModalTitle').textContent = '➕ 평일 새 할 일 추가하기';
+        select.innerHTML = `
+          <option value="morningTasks">🌅 학교·유치원 가기 전!</option>
+          <option value="afternoonTasks">🎒 하원·하교 후 집에 와서!</option>
+        `;
+      } else {
+        document.getElementById('addTaskModalTitle').textContent = '➕ 주말 하고 싶은 일 추가하기';
+        select.innerHTML = `
+          <option value="outdoorTasks">🌳 신나는 바깥 나들이!</option>
+          <option value="indoorTasks">🏠 포근한 집콕 놀이!</option>
+        `;
+      }
+
+      renderIconPicker();
+      document.getElementById('addTaskTitleInput').value = '';
+      openModal('addTaskModal');
+      setTimeout(() => document.getElementById('addTaskTitleInput').focus(), 60);
+    }
+
+    function confirmAddTask() {
+      const listKey = document.getElementById('addTaskSectionSelect').value;
+      const title = document.getElementById('addTaskTitleInput').value.trim();
+      if (!title) {
+        showToast('할 일 이름을 입력해 주세요!');
+        return;
+      }
+      state[listKey].push({
+        id: 't_' + Date.now(),
+        icon: selectedNewIcon,
+        title,
+        done: false
+      });
+      saveState();
+      renderAllBoards();
+      closeModal('addTaskModal');
+      showToast(`✨ "${title}" 항목이 추가되었어요!`);
+    }
+
+    /* ================= 아이 이름 & 날씨 & 응원 문구 ================= */
+    function openNameModal() {
+      document.getElementById('childNameInput').value = state.childName;
+      openModal('nameModal');
+      setTimeout(() => document.getElementById('childNameInput').focus(), 60);
+    }
+
+    function saveChildName() {
+      const val = document.getElementById('childNameInput').value.trim();
+      if (!val) {
+        showToast('아이 이름을 입력해 주세요!');
+        return;
+      }
+      state.childName = val;
+      saveState();
+      renderAllBoards();
+      closeModal('nameModal');
+      showToast(`❤️ "${val}" 이름으로 저장되었어요!`);
+    }
+
+    function getOutfitAdvice(temp, icon) {
+      if (icon === '☔' || icon === '🌧️') {
+        return '☂️ 추천 옷차림: 우산과 장화를 챙기고 가디건·방수 점퍼를 입어요!';
+      }
+      if (temp <= 4) return '🧥 추천 옷차림: 두꺼운 패딩 · 목도리 · 장갑으로 따뜻하게 입어요!';
+      if (temp <= 9) return '🧥 추천 옷차림: 따뜻한 코트 · 기모 맨투맨 · 내복을 입어요!';
+      if (temp <= 16) return '🧶 추천 옷차림: 가디건 · 바람막이 · 긴팔 티셔츠를 입어요!';
+      if (temp <= 22) return '👕 추천 옷차림: 얇은 긴팔 · 맨투맨 · 편한 면바지를 입어요!';
+      return '🩳 추천 옷차림: 시원한 반팔 티셔츠 · 반바지 · 모자를 챙겨요!';
+    }
+
+    function openWeatherModal() {
+      openModal('weatherModal');
+    }
+
+    function applyManualWeather(temp, icon, desc) {
+      state.weather = { temp, icon, desc };
+      saveState();
+      renderAllBoards();
+      closeModal('weatherModal');
+      showToast(`🌡️ 날씨를 ${desc}(${temp}°C)로 설정했어요!`);
+    }
+
+    function fetchLiveWeather() {
+      if (!navigator.geolocation) {
+        showToast('위치 정보를 지원하지 않아 기본 날씨를 유지해요.');
+        return;
+      }
+      showToast('📍 현재 위치 날씨를 불러오는 중...');
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          try {
+            const { latitude, longitude } = pos.coords;
+            const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true`);
+            const data = await res.json();
+            if (data && data.current_weather) {
+              const t = Math.round(data.current_weather.temperature);
+              const code = data.current_weather.weathercode;
+              let ic = '☀️';
+              let ds = '화창하고 맑아요';
+              if (code >= 51 && code <= 67) { ic = '☔'; ds = '비가 내려요'; }
+              else if (code >= 71 && code <= 77) { ic = '❄️'; ds = '눈이 내려요'; }
+              else if (code >= 1 && code <= 3) { ic = '⛅'; ds = '구름 조금 있어요'; }
+              applyManualWeather(t, ic, ds);
+            }
+          } catch (e) {
+            showToast('날씨 서버 연결이 원활하지 않아요. 직접 기온을 선택해 주세요.');
+          }
+        },
+        () => {
+          showToast('위치 권한이 꺼져 있어요. 아래에서 기온을 직접 골라주세요!');
+        }
+      );
+    }
+
+    function nextQuote() {
+      state.quoteIndex = (state.quoteIndex + 1) % DAILY_QUOTES.length;
+      saveState();
+      renderAllBoards();
+    }
+
+    function giveBonusPraise() {
+      state.stars = Math.min(1000, state.stars + 100);
+      saveState();
+      renderAllBoards();
+      renderPraiseModal();
+      playCheerSound('fanfare');
+      showToast('🌟 부모님 칭찬 보너스 +100별 적립! 최고예요!');
+    }
+
+    /* ================= 1,000별 칭찬스티커판 & 소원함 ================= */
+    function openPraiseModal() {
+      renderPraiseModal();
+      openModal('praiseModal');
+    }
+
+    function renderPraiseModal() {
+      document.getElementById('modalStarCount').textContent = state.stars.toLocaleString();
+      const grid = document.getElementById('stickerBoardGrid');
+      grid.innerHTML = '';
+
+      for (let i = 1; i <= 10; i++) {
+        const threshold = i * 100;
+        const filled = state.stars >= threshold;
+        const cell = document.createElement('div');
+        cell.className = `rounded-2xl p-2.5 text-center border-2 transition ${
+          filled
+            ? 'bg-yellow-200 border-amber-400 shadow-sm'
+            : 'bg-white border-dashed border-amber-200 opacity-75'
+        }`;
+        cell.innerHTML = `
+          <div class="text-2xl sm:text-3xl">${filled ? '🌟' : '⭐'}</div>
+          <div class="text-sm sm:text-base text-amber-950 mt-1">${threshold}별</div>
+        `;
+        grid.appendChild(cell);
+      }
+
+      const histWrap = document.getElementById('wishHistoryWrap');
+      const histList = document.getElementById('wishHistoryList');
+      if (state.wishHistory.length > 0) {
+        histWrap.classList.remove('hidden');
+        histList.innerHTML = state.wishHistory
+          .slice()
+          .reverse()
+          .map(w => `<div class="bg-stone-50 px-3 py-1.5 rounded-xl border border-stone-200">🎁 ${w.date} · <strong>${w.name}</strong> (-${w.cost}별)</div>`)
+          .join('');
+      } else {
+        histWrap.classList.add('hidden');
+      }
+    }
+
+    function redeemWish(cost, wishName) {
+      if (state.stars < cost) {
+        showToast(`⭐ 별이 ${cost - state.stars}개 더 필요해요! 할 일을 완료해 보세요.`);
+        return;
+      }
+      state.stars -= cost;
+      const now = new Date();
+      state.wishHistory.push({
+        name: wishName,
+        cost,
+        date: `${now.getMonth() + 1}/${now.getDate()}`
+      });
+      saveState();
+      renderAllBoards();
+      renderPraiseModal();
+      playCheerSound('fanfare');
+      showToast(`🎉 축하해요! [${wishName}] 소원 교환 완료!`);
+    }
+
+    function redeemCustomWish() {
+      const name = document.getElementById('customWishName').value.trim();
+      const cost = Number(document.getElementById('customWishCost').value);
+      if (!name) {
+        showToast('원하는 소원을 먼저 적어주세요!');
+        return;
+      }
+      document.getElementById('customWishName').value = '';
+      redeemWish(cost, name);
+    }
+
+    /* ================= 알림 관리 ================= */
+    function openAlarmModal() {
+      renderAlarmList();
+      openModal('alarmModal');
+    }
+
+    function renderAlarmList() {
+      const container = document.getElementById('alarmListContainer');
+      container.innerHTML = '';
+      state.alarms.forEach(al => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 p-3 rounded-2xl bg-stone-50 border border-stone-200';
+        row.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-lg text-slate-900">${al.time} · ${al.label}</div>
+            <div class="text-sm text-slate-500">${al.weekdayOnly ? '평일(월~금)만 울림' : '매일 울림'}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="toggleAlarm('${al.id}')"
+              class="px-3 py-1 rounded-xl text-sm ${al.enabled ? 'bg-emerald-500 text-white' : 'bg-stone-200 text-slate-600'}">
+              ${al.enabled ? '켜짐' : '꺼짐'}
+            </button>
+            <button type="button" onclick="deleteAlarm('${al.id}')"
+              class="px-2.5 py-1 rounded-xl text-sm bg-rose-100 text-rose-700">삭제</button>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function addCustomAlarm() {
+      const time = document.getElementById('newAlarmTime').value;
+      const label = document.getElementById('newAlarmLabel').value.trim();
+      if (!time || !label) {
+        showToast('시간과 알림 내용을 모두 입력해 주세요!');
+        return;
+      }
+      state.alarms.push({
+        id: 'al_' + Date.now(),
+        time,
+        label,
+        weekdayOnly: false,
+        enabled: true
+      });
+      document.getElementById('newAlarmLabel').value = '';
+      saveState();
+      renderAlarmList();
+      showToast(`🔔 ${time} 알림이 추가되었어요!`);
+    }
+
+    function toggleAlarm(id) {
+      const target = state.alarms.find(a => a.id === id);
+      if (target) target.enabled = !target.enabled;
+      saveState();
+      renderAlarmList();
+    }
+
+    function deleteAlarm(id) {
+      state.alarms = state.alarms.filter(a => a.id !== id);
+      saveState();
+      renderAlarmList();
+    }
+
+    /* ================= 평일 등원·하원 인증샷 + 자동 파일 저장 + 누적 앨범 ================= */
+    async function openCameraModal(type) {
+      currentCameraType = type;
+      currentCertDataUrl = '';
+      currentCertFilename = '';
+      document.getElementById('cameraModalTitle').textContent =
+        type === 'morning' ? '📸 씩씩한 등원·등교 인증샷' : '📷 안전하게 하원·하교 인증샷';
+
+      const video = document.getElementById('cameraVideo');
+      const preview = document.getElementById('capturedPreviewImg');
+      const fallbackHint = document.getElementById('cameraFallbackHint');
+
+      video.classList.remove('hidden');
+      preview.classList.add('hidden');
+      fallbackHint.classList.add('hidden');
+      document.getElementById('cameraCaptureControls').classList.remove('hidden');
+      document.getElementById('cameraShareControls').classList.add('hidden');
+
+      openModal('cameraModal');
+
+      try {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          activeMediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+          video.srcObject = activeMediaStream;
+        } else {
+          throw new Error('No camera API');
+        }
+      } catch (e) {
+        video.classList.add('hidden');
+        fallbackHint.classList.remove('hidden');
+      }
+    }
+
+    function stopCameraStream() {
+      if (activeMediaStream) {
+        activeMediaStream.getTracks().forEach(track => track.stop());
+        activeMediaStream = null;
+      }
+    }
+
+    function closeCameraModal() {
+      stopCameraStream();
+      closeModal('cameraModal');
+    }
+
+    function retakeCamera() {
+      openCameraModal(currentCameraType);
+    }
+
+    function triggerAutoFileDownload(dataUrl, filename) {
+      try {
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      } catch (e) {
+        console.warn('자동 파일 다운로드 실패:', e);
+      }
+    }
+
+    function composeCertFrame(drawSourceFn) {
+      const canvas = document.getElementById('certCanvas');
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = currentCameraType === 'morning' ? '#E0F2FE' : '#DCFCE7';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.save();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(32, 86, 656, 414);
+      drawSourceFn(ctx, 40, 94, 640, 398);
+      ctx.restore();
+
+      ctx.fillStyle = '#1E293B';
+      ctx.font = 'bold 30px Jua, sans-serif';
+      ctx.textAlign = 'center';
+      const headerLabel = currentCameraType === 'morning'
+        ? `🌅 ${state.childName} · 씩씩하게 등원·등교 완료!`
+        : `🎒 ${state.childName} · 안전하게 하원·하교 완료!`;
+      ctx.fillText(headerLabel, 360, 56);
+
+      const now = new Date();
+      const dateKey = getTodayDateKey(now);
+      const dateLabel = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일`;
+      const timeLabel = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const list = currentCameraType === 'morning' ? state.morningTasks : state.afternoonTasks;
+      const doneCnt = list.filter(t => t.done).length;
+      const summary = `약속 ${doneCnt}/${list.length}개 달성`;
+
+      ctx.fillStyle = '#334155';
+      ctx.font = '23px Jua, sans-serif';
+      ctx.fillText(`${dateKey} ${timeLabel} · ${summary} · 사랑해요 ❤️`, 360, 558);
+
+      // JPEG 0.82 압축으로 고화질 유지하면서 누적 저장 용량 효율화
+      currentCertDataUrl = canvas.toDataURL('image/jpeg', 0.84);
+      const typeTag = currentCameraType === 'morning' ? '등원인증샷' : '하원인증샷';
+      currentCertFilename = `${state.childName}_${dateKey}_${timeLabel.replace(':', '')}_${typeTag}.jpg`;
+
+      // 최근 썸네일 갱신
+      state.photos[currentCameraType] = currentCertDataUrl;
+
+      // 누적 사진첩(albumPhotos) 맨 앞에 계속 추가 (최대 40장 유지)
+      state.albumPhotos.unshift({
+        id: 'alb_' + Date.now(),
+        type: currentCameraType,
+        dateKey,
+        dateLabel,
+        timeLabel,
+        summary,
+        filename: currentCertFilename,
+        dataUrl: currentCertDataUrl
+      });
+      if (state.albumPhotos.length > MAX_ALBUM_PHOTOS) {
+        state.albumPhotos = state.albumPhotos.slice(0, MAX_ALBUM_PHOTOS);
+      }
+
+      saveState();
+      renderAllBoards();
+
+      // 기기 다운로드 폴더/앨범으로 즉시 파일 자동 저장
+      triggerAutoFileDownload(currentCertDataUrl, currentCertFilename);
+
+      stopCameraStream();
+      document.getElementById('cameraVideo').classList.add('hidden');
+      document.getElementById('cameraFallbackHint').classList.add('hidden');
+      const preview = document.getElementById('capturedPreviewImg');
+      preview.src = currentCertDataUrl;
+      preview.classList.remove('hidden');
+
+      document.getElementById('cameraCaptureControls').classList.add('hidden');
+      document.getElementById('cameraShareControls').classList.remove('hidden');
+      playCheerSound('fanfare');
+      showToast('💾 인증샷 파일이 자동 저장되고 사진첩에도 보관되었어요!');
+    }
+
+    function snapLiveCamera() {
+      const video = document.getElementById('cameraVideo');
+      if (!activeMediaStream || video.videoWidth === 0) {
+        createStickerCertCard();
+        return;
+      }
+      composeCertFrame((ctx, x, y, w, h) => {
+        ctx.drawImage(video, x, y, w, h);
+      });
+    }
+
+    function handleAlbumUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          composeCertFrame((ctx, x, y, w, h) => {
+            const ratio = Math.min(w / img.width, h / img.height);
+            const dw = img.width * ratio;
+            const dh = img.height * ratio;
+            ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+          });
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function createStickerCertCard() {
+      composeCertFrame((ctx, x, y, w, h) => {
+        ctx.fillStyle = '#FFFBEB';
+        ctx.fillRect(x, y, w, h);
+        ctx.font = '115px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(currentCameraType === 'morning' ? '🐥🌈' : '🧸⭐', x + w / 2, y + h / 2 + 10);
+        ctx.fillStyle = '#B45309';
+        ctx.font = '28px Jua, sans-serif';
+        ctx.fillText(`${state.childName} 참 잘했어요!`, x + w / 2, y + h / 2 + 88);
+      });
+    }
+
+    function updatePhotoThumbnails() {
+      const mBtn = document.getElementById('morningThumbBtn');
+      const mImg = document.getElementById('morningThumbImg');
+      if (state.photos.morning) {
+        mImg.src = state.photos.morning;
+        mBtn.classList.remove('hidden');
+        mBtn.classList.add('inline-flex');
+      } else {
+        mBtn.classList.add('hidden');
+        mBtn.classList.remove('inline-flex');
+      }
+
+      const aBtn = document.getElementById('afternoonThumbBtn');
+      const aImg = document.getElementById('afternoonThumbImg');
+      if (state.photos.afternoon) {
+        aImg.src = state.photos.afternoon;
+        aBtn.classList.remove('hidden');
+        aBtn.classList.add('inline-flex');
+      } else {
+        aBtn.classList.add('hidden');
+        aBtn.classList.remove('inline-flex');
+      }
+    }
+
+    function viewSavedPhoto(type) {
+      const dataUrl = state.photos[type];
+      if (!dataUrl) return;
+      currentCameraType = type;
+      currentCertDataUrl = dataUrl;
+      currentCertFilename = `${state.childName}_${getTodayDateKey()}_${type === 'morning' ? '등원인증샷' : '하원인증샷'}.jpg`;
+      document.getElementById('cameraModalTitle').textContent =
+        type === 'morning' ? '📸 저장된 등원 인증샷' : '📷 저장된 하원 인증샷';
+      document.getElementById('cameraVideo').classList.add('hidden');
+      document.getElementById('cameraFallbackHint').classList.add('hidden');
+      const preview = document.getElementById('capturedPreviewImg');
+      preview.src = dataUrl;
+      preview.classList.remove('hidden');
+      document.getElementById('cameraCaptureControls').classList.add('hidden');
+      document.getElementById('cameraShareControls').classList.remove('hidden');
+      openModal('cameraModal');
+    }
+
+    function downloadCertImage() {
+      if (!currentCertDataUrl) return;
+      const fname = currentCertFilename || `${state.childName}_${currentCameraType === 'morning' ? '등원인증샷' : '하원인증샷'}.jpg`;
+      triggerAutoFileDownload(currentCertDataUrl, fname);
+      showToast('💾 인증샷 이미지 파일을 저장했어요!');
+    }
+
+    async function shareCertToKakao() {
+      const shareText = currentCameraType === 'morning'
+        ? `[${state.childName}] 씩씩하게 등원·등교 준비 완료했어요! 엄마·아빠 사랑해요 ❤️`
+        : `[${state.childName}] 안전하게 하원·하교하고 약속을 지키고 있어요! ❤️`;
+
+      try {
+        if (navigator.share && currentCertDataUrl) {
+          const res = await fetch(currentCertDataUrl);
+          const blob = await res.blob();
+          const file = new File([blob], currentCertFilename || 'checkin_cert.jpg', { type: 'image/jpeg' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: `${state.childName} 인증샷`,
+              text: shareText,
+              files: [file]
+            });
+            return;
+          }
+        }
+      } catch (e) {}
+
+      downloadCertImage();
+      try {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = shareText;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        showToast('💬 카톡 전송 문구가 복사되고 사진 파일이 저장되었어요! 카톡에 붙여넣어 보내세요.');
+      } catch (e) {
+        showToast('💾 사진 파일이 저장되었어요! 카카오톡에서 사진을 선택해 보내주세요.');
+      }
+    }
+
+    /* ================= 누적 사진첩(갤러리) 모달 로직 ================= */
+    function openAlbumModal() {
+      renderAlbumGrid();
+      openModal('albumModal');
+    }
+
+    function setAlbumFilter(filterType) {
+      albumFilter = filterType;
+      const allBtn = document.getElementById('albumFilterAll');
+      const mBtn = document.getElementById('albumFilterMorning');
+      const aBtn = document.getElementById('albumFilterAfternoon');
+
+      allBtn.className = filterType === 'all'
+        ? 'px-3.5 py-1.5 rounded-xl text-base bg-purple-600 text-white'
+        : 'px-3.5 py-1.5 rounded-xl text-base text-purple-900';
+      mBtn.className = filterType === 'morning'
+        ? 'px-3.5 py-1.5 rounded-xl text-base bg-sky-600 text-white'
+        : 'px-3.5 py-1.5 rounded-xl text-base text-purple-900';
+      aBtn.className = filterType === 'afternoon'
+        ? 'px-3.5 py-1.5 rounded-xl text-base bg-emerald-600 text-white'
+        : 'px-3.5 py-1.5 rounded-xl text-base text-purple-900';
+
+      renderAlbumGrid();
+    }
+
+    function renderAlbumGrid() {
+      const container = document.getElementById('albumGridContainer');
+      const filtered = state.albumPhotos.filter(item => {
+        if (albumFilter === 'all') return true;
+        return item.type === albumFilter;
+      });
+
+      document.getElementById('albumCountLabel').textContent = `총 ${filtered.length}장 저장됨`;
+      container.innerHTML = '';
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full text-center py-12 px-4 rounded-3xl bg-purple-50/60 border-2 border-dashed border-purple-200 text-slate-600 text-lg">
+            아직 저장된 인증샷이 없어요!<br/>평일 탭에서 <strong>📸 등원사진</strong>이나 <strong>📷 하원사진</strong>을 찍으면 이곳과 기기에 자동으로 차곡차곡 저장됩니다.
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl border-2 border-[#E7E2D8] bg-[#FDFBF7] overflow-hidden shadow-sm flex flex-col';
+
+        const badgeClass = item.type === 'morning'
+          ? 'bg-sky-100 text-sky-900 border-sky-200'
+          : 'bg-emerald-100 text-emerald-900 border-emerald-200';
+        const badgeText = item.type === 'morning' ? '🌅 등원·등교샷' : '🎒 하원·하교샷';
+
+        card.innerHTML = `
+          <div class="relative aspect-[4/3] bg-stone-100 cursor-pointer" onclick="openAlbumPhotoPreview('${item.id}')">
+            <img src="${item.dataUrl}" alt="${badgeText}" class="w-full h-full object-cover" />
+            <span class="absolute top-2 left-2 px-2.5 py-1 rounded-full text-xs border ${badgeClass}">
+              ${badgeText}
+            </span>
+          </div>
+          <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
+            <div>
+              <div class="text-base text-slate-900">${item.dateLabel} · ${item.timeLabel}</div>
+              <div class="text-sm text-slate-500">${item.summary || ''}</div>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 pt-1">
+              <button type="button" onclick="downloadAlbumPhoto('${item.id}')"
+                class="py-1.5 px-2 rounded-xl text-xs sm:text-sm bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-300">
+                💾 파일저장
+              </button>
+              <button type="button" onclick="shareAlbumPhoto('${item.id}')"
+                class="py-1.5 px-2 rounded-xl text-xs sm:text-sm bg-yellow-200 hover:bg-yellow-300 text-stone-900 border border-yellow-400">
+                💬 카톡공유
+              </button>
+              <button type="button" onclick="deleteAlbumPhoto('${item.id}')"
+                class="py-1.5 px-2 rounded-xl text-xs sm:text-sm bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200">
+                🗑️ 삭제
+              </button>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function openAlbumPhotoPreview(photoId) {
+      const item = state.albumPhotos.find(p => p.id === photoId);
+      if (!item) return;
+      currentCameraType = item.type;
+      currentCertDataUrl = item.dataUrl;
+      currentCertFilename = item.filename || `${state.childName}_${item.dateKey}.jpg`;
+
+      closeModal('albumModal');
+      document.getElementById('cameraModalTitle').textContent = `${item.dateLabel} ${item.timeLabel} 인증샷`;
+      document.getElementById('cameraVideo').classList.add('hidden');
+      document.getElementById('cameraFallbackHint').classList.add('hidden');
+      const preview = document.getElementById('capturedPreviewImg');
+      preview.src = item.dataUrl;
+      preview.classList.remove('hidden');
+      document.getElementById('cameraCaptureControls').classList.add('hidden');
+      document.getElementById('cameraShareControls').classList.remove('hidden');
+      openModal('cameraModal');
+    }
+
+    function downloadAlbumPhoto(photoId) {
+      const item = state.albumPhotos.find(p => p.id === photoId);
+      if (!item) return;
+      triggerAutoFileDownload(item.dataUrl, item.filename || `${state.childName}_${item.dateKey}.jpg`);
+      showToast('💾 선택한 인증샷 파일을 저장했어요!');
+    }
+
+    function shareAlbumPhoto(photoId) {
+      const item = state.albumPhotos.find(p => p.id === photoId);
+      if (!item) return;
+      currentCameraType = item.type;
+      currentCertDataUrl = item.dataUrl;
+      currentCertFilename = item.filename || `${state.childName}_${item.dateKey}.jpg`;
+      shareCertToKakao();
+    }
+
+    function deleteAlbumPhoto(photoId) {
+      state.albumPhotos = state.albumPhotos.filter(p => p.id !== photoId);
+      saveState();
+      renderAllBoards();
+      renderAlbumGrid();
+      showToast('🗑️ 사진첩에서 해당 사진을 삭제했어요.');
+    }
+
+    /* ================= 공통 모달 열기/닫기 & 초기화 ================= */
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    window.onload = function () {
+      loadState();
+      switchMode(state.mode || 'weekday');
+      updateClockAndDate();
+      setInterval(updateClockAndDate, 1000);
+      requestWakeLock(false);
+      updateWakeLockButtonUI();
+      updateFullscreenButtonUI();
+    };
+  </script>
+</body>
+</html>
