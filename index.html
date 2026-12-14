@@ -455,6 +455,144 @@
       padding: 3px;
     }
 
+    /* ================= 날짜별 예약 할 일 (달력) ================= */
+    .cal-dow-row,
+    .cal-day-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .cal-dow {
+      text-align: center;
+      font-size: 0.68rem;
+      color: #78716C;
+      padding-bottom: 2px;
+      white-space: nowrap;
+    }
+
+    .cal-dow.sun { color: #E11D48; }
+    .cal-dow.sat { color: #2563EB; }
+
+    .cal-day {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      min-height: 42px;
+      padding: 2px;
+      border-radius: 11px;
+      border: 2px solid #EFECE6;
+      background: #FFFFFF;
+      font-size: 0.9rem;
+      line-height: 1.1;
+      color: #1E293B;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .cal-day:active { transform: scale(0.96); }
+
+    .cal-day.blank {
+      border-color: transparent;
+      background: transparent;
+      pointer-events: none;
+    }
+
+    .cal-day.sun-num { color: #E11D48; }
+    .cal-day.sat-num { color: #2563EB; }
+    .cal-day.today { border-color: #F59E0B; background: #FFFBEB; }
+    .cal-day.selected {
+      border-color: #4F46E5;
+      background: #EEF2FF;
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.16);
+    }
+
+    .cal-day .cal-count {
+      font-size: 0.58rem;
+      line-height: 1.2;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: #6366F1;
+      color: #FFFFFF;
+      white-space: nowrap;
+    }
+
+    .cal-day.selected .cal-count { background: #4338CA; }
+
+    .sched-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 12px;
+      border: 2px solid #EFECE6;
+      background: #FFFFFF;
+      min-width: 0;
+    }
+
+    .sched-row .sched-title {
+      font-size: 0.95rem;
+      line-height: 1.25;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      min-width: 0;
+    }
+
+    .sched-chip {
+      font-size: 0.62rem;
+      line-height: 1.4;
+      padding: 1px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      border: 1px solid #E7E2D8;
+      background: #FDFBF7;
+      color: #57534E;
+    }
+
+    .sched-btn {
+      width: 26px;
+      height: 26px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      border: 1px solid #EFECE6;
+      background: #FFFFFF;
+      transition: background-color 0.15s ease;
+    }
+
+    .sched-btn:hover { background: #F5F3FF; }
+    .sched-btn.danger:hover { background: #FFE4E6; }
+
+    /* 예약해 둔 날이 되어 보드에 자동으로 올라온 항목 */
+    .task-card.scheduled-today {
+      background-color: #F7F5FF;
+      border-color: #C4B5FD;
+      box-shadow: inset 0 0 0 1px rgba(139, 92, 246, 0.14);
+    }
+
+    .task-card.scheduled-today.completed {
+      background-color: #ECFDF5;
+      border-color: #6EE7B7;
+    }
+
+    .task-sched-badge {
+      font-size: 0.58rem;
+      line-height: 1.35;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: #EDE9FE;
+      color: #5B21B6;
+      border: 1px solid #C4B5FD;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -564,6 +702,13 @@
           <button onclick="openAddTaskModal()" type="button"
             class="px-3.5 py-2.5 rounded-2xl text-base bg-white hover:bg-stone-50 text-slate-800 border-2 border-[#E7E2D8] shadow-sm active:scale-95 transition">
             ➕ 할 일
+          </button>
+
+          <button onclick="openCalendarModal()" type="button"
+            class="px-3.5 py-2.5 rounded-2xl text-base bg-violet-50 hover:bg-violet-100 text-violet-950 border-2 border-violet-300 shadow-sm active:scale-95 transition flex items-center gap-1.5"
+            title="달력에서 날짜를 골라 그날 뜰 할 일을 미리 예약해 두기">
+            📅 날짜 예약
+            <span id="schedBadge" class="hidden text-[0.62rem] px-1.5 py-0.5 rounded-full bg-violet-600 text-white">0</span>
           </button>
 
           <button onclick="openRoutineModal()" type="button"
@@ -754,9 +899,102 @@
         <label for="addTaskAsRoutine" class="text-base text-indigo-950 leading-snug">매일 고정 루틴으로도 등록 (내일부터도 자동으로 떠요)</label>
       </div>
 
+      <div class="rounded-2xl border-2 border-[#E7E2D8] bg-stone-50 px-3.5 py-2.5 space-y-2">
+        <label class="block text-base text-slate-600">언제 뜨면 좋을까요?</label>
+        <div class="flex flex-wrap gap-1.5">
+          <button id="addTaskWhenTodayBtn" onclick="setAddTaskWhen('today')" type="button"
+            class="px-3 py-1.5 rounded-xl text-base border-2 border-indigo-600 bg-indigo-600 text-white">오늘 바로 추가</button>
+          <button id="addTaskWhenScheduleBtn" onclick="setAddTaskWhen('schedule')" type="button"
+            class="px-3 py-1.5 rounded-xl text-base border-2 border-[#E7E2D8] bg-white text-slate-700">📅 날짜 선택해서 예약</button>
+        </div>
+        <div id="addTaskDateWrap" class="hidden flex-wrap items-center gap-1.5">
+          <input id="addTaskDateInput" type="date"
+            class="text-base bg-white border-2 border-[#E7E2D8] rounded-xl px-3 py-1.5" />
+          <button onclick="setAddTaskQuickDate(1)" type="button"
+            class="px-2.5 py-1.5 rounded-xl text-sm bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900">내일</button>
+          <button onclick="setAddTaskQuickDate(2)" type="button"
+            class="px-2.5 py-1.5 rounded-xl text-sm bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900">모레</button>
+          <button onclick="openCalendarModal()" type="button"
+            class="px-2.5 py-1.5 rounded-xl text-sm bg-violet-50 hover:bg-violet-100 border border-violet-300 text-violet-900">🗓️ 달력에서 고르기</button>
+        </div>
+      </div>
+
       <div class="flex justify-end gap-2 pt-2">
         <button onclick="closeModal('addTaskModal')" type="button" class="px-4 py-2.5 rounded-2xl text-lg bg-stone-100 text-slate-700">취소</button>
         <button onclick="confirmAddTask()" type="button" class="px-5 py-2.5 rounded-2xl text-lg bg-indigo-600 text-white shadow-sm">추가하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2-B. 달력 날짜별 예약 할 일 모달 -->
+  <div id="calendarModal" class="fixed inset-0 bg-black/50 z-[10002] hidden items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-4 sm:p-5 border-2 border-[#E7E2D8] shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <h3 class="text-xl sm:text-2xl text-slate-900">📅 날짜별 예약 할 일</h3>
+          <p class="text-sm text-slate-600 leading-snug mt-0.5">날짜를 골라 할 일을 넣어두면, 그날이 되면 보드 <b>맨 위</b>에 자동으로 떠요.</p>
+        </div>
+        <button onclick="closeModal('calendarModal')" type="button" class="text-2xl text-slate-400 hover:text-slate-700 shrink-0">✕</button>
+      </div>
+
+      <!-- 달력 -->
+      <div class="mt-3 rounded-2xl border-2 border-[#E7E2D8] bg-[#FDFBF7] p-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <button onclick="shiftCalendarMonth(-1)" type="button"
+            class="px-3 py-1.5 rounded-xl text-base bg-white hover:bg-stone-50 text-slate-700 border-2 border-[#E7E2D8] active:scale-95 transition">‹ 이전</button>
+          <div id="calMonthLabel" class="text-lg sm:text-xl text-slate-900 text-center min-w-0">2026년 12월</div>
+          <button onclick="shiftCalendarMonth(1)" type="button"
+            class="px-3 py-1.5 rounded-xl text-base bg-white hover:bg-stone-50 text-slate-700 border-2 border-[#E7E2D8] active:scale-95 transition">다음 ›</button>
+        </div>
+        <div class="cal-dow-row mt-2">
+          <span class="cal-dow sun">일</span>
+          <span class="cal-dow">월</span>
+          <span class="cal-dow">화</span>
+          <span class="cal-dow">수</span>
+          <span class="cal-dow">목</span>
+          <span class="cal-dow">금</span>
+          <span class="cal-dow sat">토</span>
+        </div>
+        <div id="calDayGrid" class="cal-day-grid mt-1"></div>
+        <div id="calQuickRow" class="flex flex-wrap gap-1.5 mt-2.5"></div>
+      </div>
+
+      <!-- 선택한 날짜의 예약 목록 -->
+      <div class="mt-3 rounded-2xl border-2 border-indigo-100 bg-indigo-50/60 px-2.5 py-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span id="calSelectedLabel" class="text-base text-indigo-950">내일 · 12월 15일 (화)</span>
+          <span id="calSelectedCount" class="sched-chip">0개 예약</span>
+        </div>
+        <div id="calSelectedTaskList" class="space-y-1.5 mt-2"></div>
+      </div>
+
+      <!-- 예약 추가 / 수정 폼 -->
+      <div class="mt-3 border-t border-stone-200 pt-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span id="calFormTitle" class="text-base text-slate-900">➕ 이 날짜에 할 일 넣기</span>
+          <button id="calEditCancelBtn" onclick="cancelScheduledEdit()" type="button"
+            class="hidden text-sm px-2.5 py-1 rounded-xl bg-stone-100 text-slate-600 border border-stone-300">수정 취소</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <select id="calSectionSelect" class="text-base bg-stone-50 border-2 border-[#E7E2D8] rounded-2xl px-3 py-2.5"></select>
+          <input id="calTitleInput" type="text" maxlength="26" placeholder="예: 물통 챙기기, 받아쓰기 준비"
+            class="text-base bg-amber-50 border-2 border-amber-200 rounded-2xl px-3 py-2.5 focus:outline-none focus:border-amber-500"
+            onkeydown="if(event.key==='Enter') addScheduledTaskFromForm()" />
+        </div>
+        <div id="calIconPickerGrid" class="grid grid-cols-9 gap-1.5"></div>
+        <button onclick="addScheduledTaskFromForm()" type="button"
+          class="w-full py-2.5 rounded-2xl text-base bg-violet-600 hover:bg-violet-700 text-white shadow-sm active:scale-[0.99] transition">
+          📅 <span id="calSaveLabel">이 날짜에 예약하기</span>
+        </button>
+      </div>
+
+      <!-- 다가오는 예약 요약 -->
+      <div class="mt-3 border-t border-stone-200 pt-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-base text-slate-900">🗓️ 다가오는 예약 할 일 <span class="text-xs text-slate-500">(2주 안)</span></span>
+          <span id="upcomingCount" class="sched-chip">없음</span>
+        </div>
+        <div id="upcomingSchedList" class="space-y-1.5 mt-2"></div>
       </div>
     </div>
   </div>
@@ -1168,6 +1406,17 @@
 
     const ICON_CHOICES = ['💦', '🪥', '👕', '🍚', '🎒', '✏️', '📖', '🧼', '🧸', '🛝', '🚲', '🎨', '🎲', '🍿', '🎹', '⚽', '🌟', '❤️'];
 
+    /* ================= 날짜별 예약 할 일 ================= */
+    const SCHEDULED_KEY = 'ksr_scheduled_tasks_v1';
+    const SCHEDULED_KEEP_DAYS = 7;
+
+    const SCHEDULE_SECTIONS = [
+      { key: 'morning', listKey: 'morningTasks', label: '🌅 등원 전', short: '등원 전' },
+      { key: 'afternoon', listKey: 'afternoonTasks', label: '🎒 하원 후', short: '하원 후' },
+      { key: 'outdoor', listKey: 'outdoorTasks', label: '🌳 주말·바깥', short: '주말·바깥' },
+      { key: 'indoor', listKey: 'indoorTasks', label: '🏠 주말·집콕', short: '주말·집콕' }
+    ];
+
     function cloneList(list) {
       return list.map(item => ({ ...item }));
     }
@@ -1217,6 +1466,13 @@
     let isWakeLockActive = false;
     let isVirtualFullscreen = false;
     let lastRungMinuteKey = '';
+    let scheduledTasks = [];
+    let calViewYear = 0;
+    let calViewMonth = 0;
+    let calSelectedDate = '';
+    let editingScheduledId = null;
+    let selectedCalIcon = '🌟';
+    let addTaskWhen = 'today';
 
     /* ================= 매일 자정 할 일 자동 리셋 검사 ================= */
     function checkAndPerformDailyReset(showNotice = true) {
@@ -1240,6 +1496,11 @@
         });
         state.lastResetDate = todayKey;
         state.quoteIndex = new Date().getDate() % DAILY_QUOTES.length;
+
+        // 예약해 둔 날이 된 할 일을 오늘 보드 맨 위에 자동으로 올리기
+        purgePastScheduledBoardItems();
+        applyDueScheduledTasks(false);
+
         saveState();
         renderAllBoards();
 
@@ -1307,7 +1568,11 @@
         .filter(r => r.active !== false)
         .map(r => ({ id: r.id, icon: r.icon, title: r.title, done: doneMap.get(r.id) || false }));
 
-      state[section.listKey] = [...next, ...extras];
+      // 예약해서 올라온 항목은 항상 섹션 맨 위에 두어 오늘의 특별 할 일이 먼저 보이게 함
+      const scheduledExtras = extras.filter(t => t.isScheduled);
+      const normalExtras = extras.filter(t => !t.isScheduled);
+
+      state[section.listKey] = [...scheduledExtras, ...next, ...normalExtras];
     }
 
     /* ================= 사진첩 보관 기간(10일) 관리 ================= */
@@ -1391,10 +1656,20 @@
       // 10일이 지난 사진은 앱을 열 때 바로 정리
       purgeExpiredAlbumPhotos(false);
 
+      // 예약 할 일 불러오기 → 7일 넘은 예약 정리 → 지난 날짜 예약 항목은 보드에서 치우기
+      loadScheduledTasks();
+      cleanupOldScheduledTasks();
+      const purgedScheduledBoard = purgePastScheduledBoardItems();
+
       // 고정 루틴과 오늘 보드를 맞춘 뒤, 날짜가 바뀌었으면 완료 체크 리셋
       syncBoardWithRoutines('routineMorning', true);
       syncBoardWithRoutines('routineAfternoon', true);
       checkAndPerformDailyReset(true);
+
+      // 오늘 날짜로 예약해 둔 할 일은 앱을 열 때도 보드 맨 위에 반영
+      const appliedToday = applyDueScheduledTasks(false);
+      if (purgedScheduledBoard || appliedToday > 0) saveState();
+      updateScheduledBadge();
     }
 
     function saveState() {
@@ -1680,7 +1955,8 @@
     /* ================= 할 일 카드 렌더링 & 토글 ================= */
     function createTaskCardElement(task, listKey) {
       const card = document.createElement('div');
-      card.className = `task-card relative justify-between rounded-xl border-2 cursor-pointer ${
+      const isScheduledToday = !!task.isScheduled;
+      card.className = `task-card relative justify-between rounded-xl border-2 cursor-pointer ${isScheduledToday ? 'scheduled-today' : ''} ${
         task.done
           ? 'completed border-emerald-300 bg-emerald-50/90'
           : 'bg-[#FDFBF7] hover:bg-amber-50/60 border-[#E7E2D8]'
@@ -1701,6 +1977,14 @@
 
       leftWrap.appendChild(iconSpan);
       leftWrap.appendChild(titleSpan);
+
+      if (isScheduledToday) {
+        const schedBadge = document.createElement('span');
+        schedBadge.className = 'task-sched-badge';
+        schedBadge.textContent = '📅 오늘 특별';
+        schedBadge.title = '달력에서 예약해 둔 오늘의 특별 할 일이에요';
+        leftWrap.appendChild(schedBadge);
+      }
 
       const rightWrap = document.createElement('div');
       rightWrap.className = 'flex items-center gap-1 shrink-0';
@@ -1774,6 +2058,7 @@
       renderTaskSection('outdoorTasks', 'outdoorTaskList', 'outdoorProgressBadge');
       renderTaskSection('indoorTasks', 'indoorTaskList', 'indoorProgressBadge');
 
+      updateScheduledBadge();
       updatePhotoThumbnails();
     }
 
@@ -1972,16 +2257,14 @@
 
       renderIconPicker();
 
-      const routineWrap = document.getElementById('addTaskRoutineWrap');
       const asRoutineCheckbox = document.getElementById('addTaskAsRoutine');
-      if (state.mode === 'weekday') {
-        routineWrap.classList.remove('hidden');
-        routineWrap.classList.add('flex');
-        if (asRoutineCheckbox) asRoutineCheckbox.checked = true;
-      } else {
-        routineWrap.classList.add('hidden');
-        routineWrap.classList.remove('flex');
-      }
+      if (asRoutineCheckbox && state.mode === 'weekday') asRoutineCheckbox.checked = true;
+
+      // 기본은 '오늘 바로 추가', 필요하면 '날짜 선택해서 예약'으로 전환
+      addTaskWhen = 'today';
+      const dateInput = document.getElementById('addTaskDateInput');
+      if (dateInput) dateInput.value = addDaysToKey(getTodayDateKey(), 1);
+      updateAddTaskWhenUI();
 
       document.getElementById('addTaskTitleInput').value = '';
       openModal('addTaskModal');
@@ -1995,6 +2278,33 @@
         showToast('할 일 이름을 입력해 주세요!');
         return;
       }
+
+      // 날짜 예약 경로: 보드에 바로 넣지 않고 그날 자동으로 뜨게 예약
+      if (addTaskWhen === 'schedule') {
+        const dateInput = document.getElementById('addTaskDateInput');
+        const dateKey = ((dateInput && dateInput.value) || '').trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+          showToast('예약할 날짜를 골라 주세요!');
+          return;
+        }
+        scheduledTasks.push({
+          id: `sch_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          date: dateKey,
+          section: sectionKeyFromListKey(listKey),
+          icon: selectedNewIcon,
+          title,
+          appliedDate: ''
+        });
+        saveScheduledTasks();
+        const appliedNow = dateKey === getTodayDateKey() ? applyDueScheduledTasks(false) : 0;
+        renderAllBoards();
+        closeModal('addTaskModal');
+        showToast(appliedNow > 0
+          ? `📅 "${title}"을(를) 오늘로 예약해서 보드 맨 위에 바로 떴어요!`
+          : `📅 ${formatDateKorean(dateKey)}에 "${title}" 예약 완료! 그날 자동으로 떠요.`);
+        return;
+      }
+
       const newTask = {
         id: 't_' + Date.now(),
         icon: selectedNewIcon,
@@ -3011,6 +3321,671 @@
 
     function deleteAlbumPhoto(photoId) {
       deleteAlbumPhotosByIds([photoId]);
+    }
+
+    /* ================= 날짜별 예약 할 일 (달력) ================= */
+    function parseDateKey(key) {
+      const parts = String(key || '').split('-').map(Number);
+      return new Date(parts[0] || 1970, (parts[1] || 1) - 1, parts[2] || 1);
+    }
+
+    function addDaysToKey(key, days) {
+      const d = parseDateKey(key || getTodayDateKey());
+      d.setDate(d.getDate() + Number(days || 0));
+      return getTodayDateKey(d);
+    }
+
+    function dateKeyDiff(fromKey, toKey) {
+      return Math.round((parseDateKey(toKey) - parseDateKey(fromKey)) / 86400000);
+    }
+
+    function weekdayLabel(key) {
+      return ['일', '월', '화', '수', '목', '금', '토'][parseDateKey(key).getDay()];
+    }
+
+    function formatDateKorean(key) {
+      const d = parseDateKey(key);
+      return `${d.getMonth() + 1}월 ${d.getDate()}일 (${weekdayLabel(key)})`;
+    }
+
+    function relativeDayLabel(key) {
+      const diff = dateKeyDiff(getTodayDateKey(), key);
+      if (diff === 0) return '오늘';
+      if (diff === 1) return '내일';
+      if (diff === 2) return '모레';
+      if (diff === -1) return '어제';
+      if (diff < 0) return `${Math.abs(diff)}일 전`;
+      return diff < 7 ? `이번 주 ${weekdayLabel(key)}요일` : `다음 주 ${weekdayLabel(key)}요일`;
+    }
+
+    function getUpcomingWeekdayKey(targetDow) {
+      const todayKey = getTodayDateKey();
+      const diff = (targetDow - parseDateKey(todayKey).getDay() + 7) % 7;
+      return addDaysToKey(todayKey, diff === 0 ? 7 : diff);
+    }
+
+    function isWeekendKey(key) {
+      const dow = parseDateKey(key).getDay();
+      return dow === 0 || dow === 6;
+    }
+
+    function defaultSectionKeyForDate(key) {
+      return isWeekendKey(key || getTodayDateKey()) ? 'outdoor' : 'morning';
+    }
+
+    function getScheduleSection(key) {
+      return SCHEDULE_SECTIONS.find(s => s.key === key) || SCHEDULE_SECTIONS[0];
+    }
+
+    function sectionKeyFromListKey(listKey) {
+      const found = SCHEDULE_SECTIONS.find(s => s.listKey === listKey);
+      return found ? found.key : 'morning';
+    }
+
+    function normalizeScheduledTask(raw) {
+      if (!raw || !raw.title) return null;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(raw.date || ''))) return null;
+      return {
+        id: raw.id || `sch_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        date: String(raw.date),
+        section: getScheduleSection(raw.section).key,
+        icon: raw.icon || '🌟',
+        title: String(raw.title),
+        appliedDate: typeof raw.appliedDate === 'string' ? raw.appliedDate : ''
+      };
+    }
+
+    function loadScheduledTasks() {
+      try {
+        const raw = localStorage.getItem(SCHEDULED_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        scheduledTasks = Array.isArray(arr) ? arr.map(normalizeScheduledTask).filter(Boolean) : [];
+      } catch (e) {
+        console.warn('예약 할 일 불러오기 오류:', e);
+        scheduledTasks = [];
+      }
+      return scheduledTasks;
+    }
+
+    function saveScheduledTasks() {
+      try {
+        localStorage.setItem(SCHEDULED_KEY, JSON.stringify(scheduledTasks));
+      } catch (e) {
+        console.warn('예약 할 일 저장 오류:', e);
+      }
+      updateScheduledBadge();
+    }
+
+    function getScheduledForDate(dateKey) {
+      const order = new Map(SCHEDULE_SECTIONS.map((s, i) => [s.key, i]));
+      return scheduledTasks
+        .filter(t => t.date === dateKey)
+        .sort((a, b) => (order.get(a.section) - order.get(b.section)) || String(a.id).localeCompare(String(b.id)));
+    }
+
+    function countUpcomingScheduledTasks() {
+      const todayKey = getTodayDateKey();
+      return scheduledTasks.filter(t => t.date >= todayKey).length;
+    }
+
+    function getUpcomingScheduledTasks(days = 14) {
+      const todayKey = getTodayDateKey();
+      const lastKey = addDaysToKey(todayKey, days - 1);
+      const order = new Map(SCHEDULE_SECTIONS.map((s, i) => [s.key, i]));
+      return scheduledTasks
+        .filter(t => t.date >= todayKey && t.date <= lastKey)
+        .sort((a, b) => String(a.date).localeCompare(String(b.date)) || (order.get(a.section) - order.get(b.section)));
+    }
+
+    function updateScheduledBadge() {
+      const badge = document.getElementById('schedBadge');
+      if (!badge) return;
+      const count = countUpcomingScheduledTasks();
+      if (count > 0) {
+        badge.textContent = String(count);
+        badge.classList.remove('hidden');
+      } else {
+        badge.textContent = '0';
+        badge.classList.add('hidden');
+      }
+    }
+
+    /* 7일이 지난 예약은 자동 정리 */
+    function cleanupOldScheduledTasks() {
+      const oldestKey = addDaysToKey(getTodayDateKey(), -SCHEDULED_KEEP_DAYS);
+      const before = scheduledTasks.length;
+      scheduledTasks = scheduledTasks.filter(t => t.date >= oldestKey);
+      if (scheduledTasks.length !== before) saveScheduledTasks();
+      return before - scheduledTasks.length;
+    }
+
+    /* 지난 날짜의 예약 항목은 보드에서 치우기 (주말 보드처럼 날짜 리셋이 없는 칸 포함) */
+    function purgePastScheduledBoardItems() {
+      const todayKey = getTodayDateKey();
+      const todayIds = new Set(scheduledTasks.filter(t => t.date === todayKey).map(t => t.id));
+      let changed = false;
+      ['morningTasks', 'afternoonTasks', 'outdoorTasks', 'indoorTasks'].forEach(listKey => {
+        if (!Array.isArray(state[listKey])) return;
+        const next = state[listKey].filter(item => !item.isScheduled || todayIds.has(item.id));
+        if (next.length !== state[listKey].length) {
+          state[listKey] = next;
+          changed = true;
+        }
+      });
+      return changed;
+    }
+
+    /* 오늘이 된 예약 할 일을 해당 보드 맨 위에 자동으로 올리기 */
+    function applyDueScheduledTasks(showNotice = false) {
+      const todayKey = getTodayDateKey();
+      if (!Array.isArray(scheduledTasks)) scheduledTasks = [];
+      const todays = getScheduledForDate(todayKey);
+      if (todays.length === 0) return 0;
+
+      // 섹션이 바뀌었거나 이미 지난 예약 항목이 보드에 남아 있으면 정리
+      let boardChanged = false;
+      ['morningTasks', 'afternoonTasks', 'outdoorTasks', 'indoorTasks'].forEach(listKey => {
+        if (!Array.isArray(state[listKey])) return;
+        const keep = new Set(todays.filter(t => getScheduleSection(t.section).listKey === listKey).map(t => t.id));
+        const next = state[listKey].filter(item => !item.isScheduled || keep.has(item.id));
+        if (next.length !== state[listKey].length) {
+          state[listKey] = next;
+          boardChanged = true;
+        }
+      });
+
+      let added = 0;
+      const insertAtByList = new Map();
+      let storeChanged = false;
+      todays.forEach(task => {
+        const listKey = getScheduleSection(task.section).listKey;
+        if (!Array.isArray(state[listKey])) state[listKey] = [];
+        const list = state[listKey];
+        if (!list.some(item => item.id === task.id)) {
+          const insertAt = insertAtByList.get(listKey) || 0;
+          list.splice(Math.min(insertAt, list.length), 0, {
+            id: task.id,
+            icon: task.icon,
+            title: task.title,
+            done: false,
+            isScheduled: true
+          });
+          insertAtByList.set(listKey, insertAt + 1);
+          added++;
+          boardChanged = true;
+        }
+        if (task.appliedDate !== todayKey) {
+          task.appliedDate = todayKey;
+          storeChanged = true;
+        }
+      });
+
+      if (storeChanged) saveScheduledTasks();
+      if (boardChanged) {
+        saveState();
+        renderAllBoards();
+      }
+      if (added > 0 && showNotice) {
+        showToast(`📅 예약해 둔 할 일 ${added}개가 오늘 보드 맨 위에 자동으로 떴어요!`);
+      }
+      updateScheduledBadge();
+      return added;
+    }
+
+    /* ---------- 달력 모달 ---------- */
+    function openCalendarModal() {
+      loadScheduledTasks();
+      const dateInput = document.getElementById('addTaskDateInput');
+      const wanted = (addTaskWhen === 'schedule' && dateInput && dateInput.value) ? dateInput.value : calSelectedDate;
+      calSelectedDate = /^\d{4}-\d{2}-\d{2}$/.test(String(wanted || '')) ? wanted : addDaysToKey(getTodayDateKey(), 1);
+      const d = parseDateKey(calSelectedDate);
+      calViewYear = d.getFullYear();
+      calViewMonth = d.getMonth();
+      cancelScheduledEdit();
+      renderCalendarModal();
+      openModal('calendarModal');
+    }
+
+    function shiftCalendarMonth(delta) {
+      const d = new Date(calViewYear, calViewMonth + Number(delta || 0), 1);
+      calViewYear = d.getFullYear();
+      calViewMonth = d.getMonth();
+      renderCalendarGrid();
+    }
+
+    function selectCalendarDate(dateKey) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateKey || ''))) return;
+      calSelectedDate = dateKey;
+      const d = parseDateKey(dateKey);
+      calViewYear = d.getFullYear();
+      calViewMonth = d.getMonth();
+      cancelScheduledEdit();
+      renderCalendarModal();
+    }
+
+    function renderCalendarModal() {
+      renderCalendarGrid();
+      renderCalendarQuickPicks();
+      renderSelectedScheduledList();
+      renderCalSectionOptions();
+      renderCalendarIconPicker();
+      renderUpcomingScheduledList();
+    }
+
+    function renderCalendarGrid() {
+      const monthLabel = document.getElementById('calMonthLabel');
+      if (monthLabel) monthLabel.textContent = `${calViewYear}년 ${calViewMonth + 1}월`;
+      const grid = document.getElementById('calDayGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      const todayKey = getTodayDateKey();
+      const counts = new Map();
+      scheduledTasks.forEach(t => counts.set(t.date, (counts.get(t.date) || 0) + 1));
+
+      const firstDow = new Date(calViewYear, calViewMonth, 1).getDay();
+      const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+
+      for (let i = 0; i < firstDow; i++) {
+        const blank = document.createElement('div');
+        blank.className = 'cal-day blank';
+        grid.appendChild(blank);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateObj = new Date(calViewYear, calViewMonth, day);
+        const key = getTodayDateKey(dateObj);
+        const dow = dateObj.getDay();
+        const count = counts.get(key) || 0;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const cls = ['cal-day'];
+        if (dow === 0) cls.push('sun-num');
+        if (dow === 6) cls.push('sat-num');
+        if (key === todayKey) cls.push('today');
+        if (key === calSelectedDate) cls.push('selected');
+        btn.className = cls.join(' ');
+        btn.dataset.date = key;
+        btn.setAttribute('aria-label', `${formatDateKorean(key)}${count ? `, 예약 ${count}개` : ''}`);
+
+        const num = document.createElement('span');
+        num.textContent = String(day);
+        btn.appendChild(num);
+
+        if (count > 0) {
+          const cnt = document.createElement('span');
+          cnt.className = 'cal-count';
+          cnt.textContent = String(count);
+          btn.appendChild(cnt);
+        }
+
+        btn.onclick = () => selectCalendarDate(key);
+        grid.appendChild(btn);
+      }
+    }
+
+    function renderCalendarQuickPicks() {
+      const row = document.getElementById('calQuickRow');
+      if (!row) return;
+      const todayKey = getTodayDateKey();
+      const picks = [
+        { label: '오늘', key: todayKey },
+        { label: '내일', key: addDaysToKey(todayKey, 1) },
+        { label: '모레', key: addDaysToKey(todayKey, 2) },
+        { label: '이번 토요일', key: getUpcomingWeekdayKey(6) },
+        { label: '이번 일요일', key: getUpcomingWeekdayKey(0) }
+      ];
+      row.innerHTML = '';
+      picks.forEach(p => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-3 py-1.5 rounded-xl text-sm border-2 active:scale-95 transition ${
+          p.key === calSelectedDate
+            ? 'bg-indigo-600 text-white border-indigo-600'
+            : 'bg-white text-slate-700 border-[#E7E2D8]'
+        }`;
+        btn.textContent = p.label;
+        btn.onclick = () => selectCalendarDate(p.key);
+        row.appendChild(btn);
+      });
+    }
+
+    function renderSelectedScheduledList() {
+      const labelEl = document.getElementById('calSelectedLabel');
+      const countEl = document.getElementById('calSelectedCount');
+      const listEl = document.getElementById('calSelectedTaskList');
+      if (!listEl) return;
+
+      const dateKey = calSelectedDate || getTodayDateKey();
+      if (labelEl) labelEl.textContent = `${relativeDayLabel(dateKey)} · ${formatDateKorean(dateKey)}`;
+
+      const items = getScheduledForDate(dateKey);
+      if (countEl) countEl.textContent = `${items.length}개 예약`;
+      listEl.innerHTML = '';
+
+      if (items.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'text-sm text-slate-500 text-center py-1.5';
+        empty.textContent = '이 날짜에 예약된 할 일이 아직 없어요. 아래에서 바로 넣어보세요!';
+        listEl.appendChild(empty);
+        return;
+      }
+
+      const todayKey = getTodayDateKey();
+      items.forEach(task => {
+        const row = document.createElement('div');
+        row.className = 'sched-row';
+
+        const icon = document.createElement('span');
+        icon.className = 'text-xl leading-none';
+        icon.textContent = task.icon;
+
+        const body = document.createElement('div');
+        body.className = 'min-w-0 flex-1';
+        const title = document.createElement('div');
+        title.className = 'sched-title text-slate-900';
+        title.textContent = task.title;
+        const meta = document.createElement('div');
+        meta.className = 'flex items-center gap-1 mt-0.5 flex-wrap';
+        const secChip = document.createElement('span');
+        secChip.className = 'sched-chip';
+        secChip.textContent = getScheduleSection(task.section).short;
+        meta.appendChild(secChip);
+        if (task.appliedDate === todayKey) {
+          const appliedChip = document.createElement('span');
+          appliedChip.className = 'sched-chip';
+          appliedChip.style.background = '#EDE9FE';
+          appliedChip.style.color = '#5B21B6';
+          appliedChip.style.borderColor = '#C4B5FD';
+          appliedChip.textContent = '오늘 보드에 뜸';
+          meta.appendChild(appliedChip);
+        }
+        body.appendChild(title);
+        body.appendChild(meta);
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'sched-btn';
+        editBtn.title = '예약 할 일 수정';
+        editBtn.textContent = '✏️';
+        editBtn.onclick = () => startEditScheduledTask(task.id);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'sched-btn danger';
+        delBtn.title = '예약 할 일 삭제';
+        delBtn.textContent = '🗑️';
+        delBtn.onclick = () => deleteScheduledTask(task.id);
+
+        row.appendChild(icon);
+        row.appendChild(body);
+        row.appendChild(editBtn);
+        row.appendChild(delBtn);
+        listEl.appendChild(row);
+      });
+    }
+
+    function renderCalSectionOptions() {
+      const select = document.getElementById('calSectionSelect');
+      if (!select) return;
+      const current = select.value;
+      select.innerHTML = '';
+      SCHEDULE_SECTIONS.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.key;
+        opt.textContent = s.label;
+        select.appendChild(opt);
+      });
+      select.value = SCHEDULE_SECTIONS.some(s => s.key === current)
+        ? current
+        : defaultSectionKeyForDate(calSelectedDate);
+    }
+
+    function renderCalendarIconPicker() {
+      const grid = document.getElementById('calIconPickerGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      ICON_CHOICES.forEach(ic => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = ic;
+        btn.className = `text-xl py-1.5 rounded-lg border-2 transition ${
+          ic === selectedCalIcon ? 'bg-violet-100 border-violet-500 scale-105' : 'bg-stone-50 border-stone-200'
+        }`;
+        btn.onclick = () => {
+          selectedCalIcon = ic;
+          renderCalendarIconPicker();
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderUpcomingScheduledList() {
+      const listEl = document.getElementById('upcomingSchedList');
+      const countEl = document.getElementById('upcomingCount');
+      if (!listEl) return;
+
+      const upcoming = getUpcomingScheduledTasks(14);
+      if (countEl) countEl.textContent = upcoming.length ? `${upcoming.length}개` : '없음';
+      listEl.innerHTML = '';
+
+      if (upcoming.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'text-sm text-slate-500 text-center py-1.5';
+        empty.textContent = '2주 안에 예약된 할 일이 없어요. 위 달력에서 날짜를 골라 넣어보세요!';
+        listEl.appendChild(empty);
+        return;
+      }
+
+      let lastDate = '';
+      upcoming.slice(0, 20).forEach(task => {
+        if (task.date !== lastDate) {
+          lastDate = task.date;
+          const head = document.createElement('div');
+          head.className = 'text-[0.72rem] text-slate-500 pt-1';
+          head.textContent = `${relativeDayLabel(task.date)} · ${formatDateKorean(task.date)}`;
+          listEl.appendChild(head);
+        }
+
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'sched-row w-full text-left';
+        row.onclick = () => selectCalendarDate(task.date);
+
+        const icon = document.createElement('span');
+        icon.className = 'text-lg leading-none';
+        icon.textContent = task.icon;
+
+        const body = document.createElement('div');
+        body.className = 'min-w-0 flex-1';
+        const title = document.createElement('div');
+        title.className = 'sched-title text-slate-900';
+        title.textContent = task.title;
+        body.appendChild(title);
+
+        const chip = document.createElement('span');
+        chip.className = 'sched-chip';
+        chip.textContent = getScheduleSection(task.section).short;
+
+        row.appendChild(icon);
+        row.appendChild(body);
+        row.appendChild(chip);
+        listEl.appendChild(row);
+      });
+    }
+
+    function addScheduledTaskFromForm() {
+      const titleEl = document.getElementById('calTitleInput');
+      const select = document.getElementById('calSectionSelect');
+      if (!titleEl) return;
+      const title = (titleEl.value || '').trim();
+      if (!title) {
+        showToast('할 일 이름을 입력해 주세요!');
+        titleEl.focus();
+        return;
+      }
+
+      const dateKey = calSelectedDate || getTodayDateKey();
+      const sectionKey = (select && select.value) || defaultSectionKeyForDate(dateKey);
+      let message = '';
+      let appliedNow = 0;
+
+      if (editingScheduledId) {
+        const target = scheduledTasks.find(t => t.id === editingScheduledId);
+        if (target) {
+          target.title = title;
+          target.icon = selectedCalIcon;
+          target.section = sectionKey;
+          syncAppliedBoardItem(target);
+          message = `✏️ "${title}" 예약을 수정했어요.`;
+        }
+        editingScheduledId = null;
+      } else {
+        scheduledTasks.push({
+          id: `sch_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          date: dateKey,
+          section: sectionKey,
+          icon: selectedCalIcon,
+          title,
+          appliedDate: ''
+        });
+        message = `📅 ${formatDateKorean(dateKey)}에 "${title}" 예약 완료!`;
+      }
+
+      saveScheduledTasks();
+      if (dateKey === getTodayDateKey()) {
+        appliedNow = applyDueScheduledTasks(false);
+        if (appliedNow > 0 && !editingScheduledId) message = `📅 "${title}"을(를) 오늘로 예약해서 보드 맨 위에 바로 떴어요!`;
+      }
+      cancelScheduledEdit();
+      renderAllBoards();
+      renderCalendarModal();
+      showToast(message);
+    }
+
+    function startEditScheduledTask(id) {
+      const task = scheduledTasks.find(t => t.id === id);
+      if (!task) return;
+      editingScheduledId = id;
+
+      if (task.date !== calSelectedDate) {
+        calSelectedDate = task.date;
+        const d = parseDateKey(task.date);
+        calViewYear = d.getFullYear();
+        calViewMonth = d.getMonth();
+        renderCalendarGrid();
+        renderCalendarQuickPicks();
+        renderSelectedScheduledList();
+      }
+
+      selectedCalIcon = task.icon || '🌟';
+      renderCalendarIconPicker();
+      const select = document.getElementById('calSectionSelect');
+      if (select) select.value = getScheduleSection(task.section).key;
+      const titleEl = document.getElementById('calTitleInput');
+      if (titleEl) titleEl.value = task.title;
+      const formTitle = document.getElementById('calFormTitle');
+      if (formTitle) formTitle.textContent = '✏️ 예약 할 일 수정';
+      const saveLabel = document.getElementById('calSaveLabel');
+      if (saveLabel) saveLabel.textContent = '수정 저장';
+      const cancelBtn = document.getElementById('calEditCancelBtn');
+      if (cancelBtn) cancelBtn.classList.remove('hidden');
+    }
+
+    function cancelScheduledEdit() {
+      editingScheduledId = null;
+      const titleEl = document.getElementById('calTitleInput');
+      if (titleEl) titleEl.value = '';
+      const formTitle = document.getElementById('calFormTitle');
+      if (formTitle) formTitle.textContent = '➕ 이 날짜에 할 일 넣기';
+      const saveLabel = document.getElementById('calSaveLabel');
+      if (saveLabel) saveLabel.textContent = '이 날짜에 예약하기';
+      const cancelBtn = document.getElementById('calEditCancelBtn');
+      if (cancelBtn) cancelBtn.classList.add('hidden');
+    }
+
+    function deleteScheduledTask(id) {
+      const task = scheduledTasks.find(t => t.id === id);
+      if (!task) return;
+      scheduledTasks = scheduledTasks.filter(t => t.id !== id);
+
+      let boardChanged = false;
+      ['morningTasks', 'afternoonTasks', 'outdoorTasks', 'indoorTasks'].forEach(listKey => {
+        if (!Array.isArray(state[listKey])) return;
+        const next = state[listKey].filter(item => item.id !== id);
+        if (next.length !== state[listKey].length) {
+          state[listKey] = next;
+          boardChanged = true;
+        }
+      });
+
+      saveScheduledTasks();
+      if (boardChanged) saveState();
+      if (editingScheduledId === id) cancelScheduledEdit();
+      renderAllBoards();
+      renderCalendarModal();
+      showToast(`🗑️ "${task.title}" 예약을 삭제했어요.`);
+    }
+
+    /* 수정된 예약 항목이 오늘 보드에 이미 떠 있으면 카드도 함께 바꿔주기 */
+    function syncAppliedBoardItem(task) {
+      if (task.appliedDate !== getTodayDateKey()) return;
+      const listKey = getScheduleSection(task.section).listKey;
+      let found = null;
+      ['morningTasks', 'afternoonTasks', 'outdoorTasks', 'indoorTasks'].forEach(key => {
+        if (!Array.isArray(state[key])) return;
+        const item = state[key].find(i => i.id === task.id);
+        if (item) found = item;
+        state[key] = state[key].filter(i => i.id !== task.id);
+      });
+      if (!Array.isArray(state[listKey])) state[listKey] = [];
+      state[listKey].unshift({
+        id: task.id,
+        icon: task.icon,
+        title: task.title,
+        done: found ? !!found.done : false,
+        isScheduled: true
+      });
+      saveState();
+    }
+
+    /* ---------- ➕ 할 일 모달의 날짜 선택 ---------- */
+    function setAddTaskWhen(when) {
+      addTaskWhen = when === 'schedule' ? 'schedule' : 'today';
+      updateAddTaskWhenUI();
+    }
+
+    function setAddTaskQuickDate(days) {
+      const input = document.getElementById('addTaskDateInput');
+      if (input) input.value = addDaysToKey(getTodayDateKey(), days);
+      addTaskWhen = 'schedule';
+      updateAddTaskWhenUI();
+    }
+
+    function updateAddTaskWhenUI() {
+      const todayBtn = document.getElementById('addTaskWhenTodayBtn');
+      const schedBtn = document.getElementById('addTaskWhenScheduleBtn');
+      const dateWrap = document.getElementById('addTaskDateWrap');
+      const routineWrap = document.getElementById('addTaskRoutineWrap');
+      const isSched = addTaskWhen === 'schedule';
+
+      if (todayBtn) {
+        todayBtn.className = `px-3 py-1.5 rounded-xl text-base border-2 ${isSched ? 'bg-white text-slate-700 border-[#E7E2D8]' : 'bg-indigo-600 text-white border-indigo-600'}`;
+      }
+      if (schedBtn) {
+        schedBtn.className = `px-3 py-1.5 rounded-xl text-base border-2 ${isSched ? 'bg-violet-600 text-white border-violet-600' : 'bg-white text-slate-700 border-[#E7E2D8]'}`;
+      }
+      if (dateWrap) {
+        dateWrap.classList.toggle('hidden', !isSched);
+        dateWrap.classList.toggle('flex', isSched);
+      }
+      if (routineWrap) {
+        // 예약은 그날 1회만 뜨므로 '매일 고정 루틴' 옵션은 숨긴다
+        const showRoutine = !isSched && state.mode === 'weekday';
+        routineWrap.classList.toggle('hidden', !showRoutine);
+        routineWrap.classList.toggle('flex', showRoutine);
+      }
     }
 
     /* ================= 공통 모달 열기/닫기 & 초기화 ================= */
