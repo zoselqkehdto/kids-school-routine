@@ -1299,6 +1299,7 @@
           </div>
           <div id="alarmSoundList" class="grid grid-cols-1 gap-1.5"></div>
           <p class="text-xs text-slate-500">소리를 고르면 바로 들려요. 아래 <b>미리보기</b> 버튼으로 지속 알람까지 그대로 시험해 볼 수 있어요.</p>
+          <p class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 leading-snug">💡 아이폰에서는 옆면 무음 모드를 꺼두어야 소리가 들려요.</p>
         </div>
       </div>
 
@@ -1921,66 +1922,166 @@
       } catch (e) {}
     }
 
-    /* ================= 🔔 알람 소리 5종 (Web Audio API · 외부 파일 없이 오프라인에서도 동작) ================= */
+    /* ================= 🔔 알람 소리 5종 (JS로 WAV를 직접 만들어 <audio>로 재생 · 아이폰 호환) =================
+       · 아이폰 피클 미니앱에는 AudioContext가 없어 Web Audio 소리는 무음 → <audio> + WAV(data URI)를 1순위로 재생
+       · 외부 파일 없이 순수 JS로 22050Hz · 16-bit mono PCM WAV를 렌더링해 캐시해 두고, 누를 때 즉시 재생
+       · <audio>.play()가 실패하면 기존 Web Audio(AudioContext) 합성으로 안전하게 폴백 ================= */
+    const ALARM_WAV_SAMPLE_RATE = 22050;
+
+    // 파형 한 샘플 (사인 · 사각 · 삼각) — phase는 주기 단위(정수부 무시)
+    function synthWaveSample(type, phase) {
+      const p = phase - Math.floor(phase);
+      if (type === 'square') return p < 0.5 ? 1 : -1;
+      if (type === 'triangle') return (2 / Math.PI) * Math.asin(Math.sin(2 * Math.PI * p));
+      return Math.sin(2 * Math.PI * p);
+    }
+
+    // addTone(Web Audio)과 같은 음을 Float32 PCM 버퍼에 섞어 넣음 (공격·지수 감쇠 엔벨로프)
+    function mixToneIntoBuffer(buf, sampleRate, startSec, freq, dur, opts) {
+      const o = opts || {};
+      const type = o.type || 'sine';
+      const vol = Math.max(typeof o.vol === 'number' ? o.vol : 0.15, 0.0005);
+      const attack = typeof o.attack === 'number' ? o.attack : 0.008;
+      const total = Math.max(dur, attack + 0.05);
+      const startIdx = Math.round(startSec * sampleRate);
+      const attackSamples = Math.max(1, Math.round(attack * sampleRate));
+      const totalSamples = Math.max(1, Math.round(total * sampleRate));
+      const endIdx = Math.min(buf.length, startIdx + totalSamples);
+      const phaseInc = freq / sampleRate;
+      for (let i = Math.max(0, startIdx); i < endIdx; i++) {
+        const n = i - startIdx;
+        let env;
+        if (n < attackSamples) {
+          env = 0.0001 * Math.pow(vol / 0.0001, n / attackSamples);
+        } else {
+          const k = (n - attackSamples) / Math.max(1, totalSamples - attackSamples);
+          env = vol * Math.pow(0.0001 / vol, k);
+        }
+        buf[i] += synthWaveSample(type, n * phaseInc) * env;
+      }
+    }
+
+    // Float32(-1~1) 버퍼를 16-bit mono PCM WAV data URI(data:audio/wav;base64,...)로 변환
+    function encodeWavDataUri(samples, sampleRate) {
+      const numSamples = samples.length;
+      const dataBytes = numSamples * 2;
+      const buffer = new ArrayBuffer(44 + dataBytes);
+      const view = new DataView(buffer);
+      const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + dataBytes, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);              // fmt chunk 크기
+      view.setUint16(20, 1, true);               // PCM
+      view.setUint16(22, 1, true);               // mono
+      view.setUint32(24, sampleRate, true);      // sample rate
+      view.setUint32(28, sampleRate * 2, true);  // byte rate (mono · 16-bit)
+      view.setUint16(32, 2, true);               // block align
+      view.setUint16(34, 16, true);              // bits per sample
+      writeStr(36, 'data');
+      view.setUint32(40, dataBytes, true);
+      for (let i = 0; i < numSamples; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(44 + i * 2, s < 0 ? Math.round(s * 0x8000) : Math.round(s * 0x7FFF), true);
+      }
+      const bytes = new Uint8Array(buffer);
+      let binary = '';
+      const CHUNK = 0x2000;
+      for (let i = 0; i < bytes.length; i += CHUNK) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
+      }
+      return 'data:audio/wav;base64,' + btoa(binary);
+    }
+
+    /* 알람 소리 5종 — notes: [주파수(Hz), 시작(초), 길이(초), 옵션]
+       (WAV 렌더링과 Web Audio 폴백이 같은 데이터를 씀 · length는 한 번 울리는 길이) */
     const ALARM_SOUND_DEFS = [
       {
         id: 'chime',
         label: '1. 맑은 차임벨 (딩동댕)',
         desc: '깔끔한 종소리 · 듣기 편해요',
-        render(ctx, t) {
-          [[880, 0], [659.25, 0.45], [523.25, 0.9]].forEach(([f, off]) => {
-            addTone(ctx, t + off, f, 1.7, { type: 'sine', vol: 0.26 });
-            addTone(ctx, t + off, f * 2, 0.7, { type: 'sine', vol: 0.06 });
-          });
-          return 2.6;
-        }
+        length: 2.6,
+        notes: [
+          [880, 0, 1.7, { type: 'sine', vol: 0.26 }],
+          [1760, 0, 0.7, { type: 'sine', vol: 0.06 }],
+          [659.25, 0.45, 1.7, { type: 'sine', vol: 0.26 }],
+          [1318.5, 0.45, 0.7, { type: 'sine', vol: 0.06 }],
+          [523.25, 0.9, 1.7, { type: 'sine', vol: 0.26 }],
+          [1046.5, 0.9, 0.7, { type: 'sine', vol: 0.06 }]
+        ]
       },
       {
         id: 'morning',
         label: '2. 경쾌한 모닝 알람',
         desc: '밝고 또렷한 비프음 · 잘 들려요',
-        render(ctx, t) {
-          [[659.25, 0], [783.99, 0.16], [1046.5, 0.32], [1046.5, 0.62], [1318.5, 0.78], [1046.5, 0.94]]
-            .forEach(([f, off]) => addTone(ctx, t + off, f, 0.16, { type: 'square', vol: 0.09, attack: 0.004 }));
-          return 1.3;
-        }
+        length: 1.3,
+        notes: [
+          [659.25, 0, 0.16, { type: 'square', vol: 0.09, attack: 0.004 }],
+          [783.99, 0.16, 0.16, { type: 'square', vol: 0.09, attack: 0.004 }],
+          [1046.5, 0.32, 0.16, { type: 'square', vol: 0.09, attack: 0.004 }],
+          [1046.5, 0.62, 0.16, { type: 'square', vol: 0.09, attack: 0.004 }],
+          [1318.5, 0.78, 0.16, { type: 'square', vol: 0.09, attack: 0.004 }],
+          [1046.5, 0.94, 0.16, { type: 'square', vol: 0.09, attack: 0.004 }]
+        ]
       },
       {
         id: 'musicbox',
         label: '3. 부드러운 오르골',
         desc: '자장가처럼 포근한 소리',
-        render(ctx, t) {
-          [[1046.5, 0], [1318.5, 0.3], [1568, 0.6], [2093, 0.9], [1568, 1.3], [1318.5, 1.6]]
-            .forEach(([f, off]) => {
-              addTone(ctx, t + off, f, 1.6, { type: 'sine', vol: 0.16 });
-              addTone(ctx, t + off, f * 3, 0.45, { type: 'sine', vol: 0.028 });
-            });
-          return 3.3;
-        }
+        length: 3.3,
+        notes: [
+          [1046.5, 0, 1.6, { type: 'sine', vol: 0.16 }],
+          [3139.5, 0, 0.45, { type: 'sine', vol: 0.028 }],
+          [1318.5, 0.3, 1.6, { type: 'sine', vol: 0.16 }],
+          [3955.5, 0.3, 0.45, { type: 'sine', vol: 0.028 }],
+          [1568, 0.6, 1.6, { type: 'sine', vol: 0.16 }],
+          [4704, 0.6, 0.45, { type: 'sine', vol: 0.028 }],
+          [2093, 0.9, 1.6, { type: 'sine', vol: 0.16 }],
+          [6279, 0.9, 0.45, { type: 'sine', vol: 0.028 }],
+          [1568, 1.3, 1.6, { type: 'sine', vol: 0.16 }],
+          [4704, 1.3, 0.45, { type: 'sine', vol: 0.028 }],
+          [1318.5, 1.6, 1.6, { type: 'sine', vol: 0.16 }],
+          [3955.5, 1.6, 0.45, { type: 'sine', vol: 0.028 }]
+        ]
       },
       {
         id: 'bit8',
         label: '4. 신나는 8비트 멜로디',
         desc: '게임 음악처럼 통통 튀는 소리',
-        render(ctx, t) {
-          [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5, 1046.5]
-            .forEach((f, i) => addTone(ctx, t + i * 0.12, f, 0.11, { type: 'square', vol: 0.075, attack: 0.003 }));
-          [261.63, 261.63, 392, 392].forEach((f, i) => addTone(ctx, t + i * 0.24, f, 0.2, { type: 'triangle', vol: 0.12 }));
-          return 1.2;
-        }
+        length: 1.2,
+        notes: [
+          [523.25, 0, 0.11, { type: 'square', vol: 0.075, attack: 0.003 }],
+          [659.25, 0.12, 0.11, { type: 'square', vol: 0.075, attack: 0.003 }],
+          [783.99, 0.24, 0.11, { type: 'square', vol: 0.075, attack: 0.003 }],
+          [1046.5, 0.36, 0.11, { type: 'square', vol: 0.075, attack: 0.003 }],
+          [783.99, 0.48, 0.11, { type: 'square', vol: 0.075, attack: 0.003 }],
+          [1046.5, 0.6, 0.11, { type: 'square', vol: 0.075, attack: 0.003 }],
+          [1318.5, 0.72, 0.11, { type: 'square', vol: 0.075, attack: 0.003 }],
+          [1046.5, 0.84, 0.11, { type: 'square', vol: 0.075, attack: 0.003 }],
+          [261.63, 0, 0.2, { type: 'triangle', vol: 0.12 }],
+          [261.63, 0.24, 0.2, { type: 'triangle', vol: 0.12 }],
+          [392, 0.48, 0.2, { type: 'triangle', vol: 0.12 }],
+          [392, 0.72, 0.2, { type: 'triangle', vol: 0.12 }]
+        ]
       },
       {
         id: 'marimba',
         label: '5. 톡톡 마림바',
         desc: '나무를 두드리는 톡톡 소리',
-        render(ctx, t) {
-          [[523.25, 0], [587.33, 0.16], [659.25, 0.32], [783.99, 0.48], [659.25, 0.8]]
-            .forEach(([f, off]) => {
-              addTone(ctx, t + off, f, 0.22, { type: 'triangle', vol: 0.28, attack: 0.003 });
-              addTone(ctx, t + off, f * 4, 0.05, { type: 'sine', vol: 0.05, attack: 0.002 });
-            });
-          return 1.4;
-        }
+        length: 1.4,
+        notes: [
+          [523.25, 0, 0.22, { type: 'triangle', vol: 0.28, attack: 0.003 }],
+          [2093, 0, 0.05, { type: 'sine', vol: 0.05, attack: 0.002 }],
+          [587.33, 0.16, 0.22, { type: 'triangle', vol: 0.28, attack: 0.003 }],
+          [2349.32, 0.16, 0.05, { type: 'sine', vol: 0.05, attack: 0.002 }],
+          [659.25, 0.32, 0.22, { type: 'triangle', vol: 0.28, attack: 0.003 }],
+          [2637, 0.32, 0.05, { type: 'sine', vol: 0.05, attack: 0.002 }],
+          [783.99, 0.48, 0.22, { type: 'triangle', vol: 0.28, attack: 0.003 }],
+          [3135.96, 0.48, 0.05, { type: 'sine', vol: 0.05, attack: 0.002 }],
+          [659.25, 0.8, 0.22, { type: 'triangle', vol: 0.28, attack: 0.003 }],
+          [2637, 0.8, 0.05, { type: 'sine', vol: 0.05, attack: 0.002 }]
+        ]
       }
     ];
 
@@ -1989,15 +2090,151 @@
       return ALARM_SOUND_DEFS.some(d => d.id === id) ? id : ALARM_SOUND_DEFS[0].id;
     }
 
-    function playAlarmSoundOnce(soundId) {
-      const ctx = getAudioContext();
-      if (!ctx) return 0;
-      const def = ALARM_SOUND_DEFS.find(d => d.id === soundId) || ALARM_SOUND_DEFS[0];
+    const ALARM_WAV_CACHE = {};        // id -> { id, dataUri, length, sampleRate, byteLength }
+    let alarmAudioEl = null;           // <audio> 하나를 만들어 돌려씀
+    let alarmAudioUnlocked = false;    // 첫 터치에서 무음 WAV로 <audio> 잠금을 풀었는지
+    let silentWavDataUri = '';
+
+    function getAlarmDef(soundId) {
+      return ALARM_SOUND_DEFS.find(d => d.id === soundId) || ALARM_SOUND_DEFS[0];
+    }
+
+    // 알람 소리 id의 WAV data URI를 만들거나 캐시에서 돌려줌
+    function getAlarmWav(soundId) {
+      const def = getAlarmDef(soundId);
+      if (ALARM_WAV_CACHE[def.id]) return ALARM_WAV_CACHE[def.id];
+      const item = { id: def.id, dataUri: '', length: def.length, sampleRate: ALARM_WAV_SAMPLE_RATE, byteLength: 0 };
       try {
-        const len = Number(def.render(ctx, ctx.currentTime + 0.03));
-        return len > 0 ? len : 1.6;
+        const buf = new Float32Array(Math.ceil(def.length * ALARM_WAV_SAMPLE_RATE));
+        def.notes.forEach(([freq, off, dur, opts]) => mixToneIntoBuffer(buf, ALARM_WAV_SAMPLE_RATE, off, freq, dur, opts));
+        item.dataUri = encodeWavDataUri(buf, ALARM_WAV_SAMPLE_RATE);
+        item.byteLength = Math.round((item.dataUri.length - 'data:audio/wav;base64,'.length) * 3 / 4);
+      } catch (e) {
+        console.warn('알람 WAV 생성 오류:', e);
+      }
+      ALARM_WAV_CACHE[def.id] = item;
+      return item;
+    }
+
+    function prewarmAlarmWavs() {
+      ALARM_SOUND_DEFS.forEach(def => { try { getAlarmWav(def.id); } catch (e) {} });
+    }
+
+    function getSilentWavDataUri() {
+      if (silentWavDataUri) return silentWavDataUri;
+      try {
+        const sr = 8000;
+        silentWavDataUri = encodeWavDataUri(new Float32Array(Math.round(sr * 0.05)), sr); // 0.05초 무음
+      } catch (e) { silentWavDataUri = ''; }
+      return silentWavDataUri;
+    }
+
+    function getAlarmAudioEl() {
+      if (alarmAudioEl) return alarmAudioEl;
+      try {
+        const el = document.createElement('audio');
+        el.id = 'alarmAudioPlayer';
+        el.setAttribute('playsinline', '');
+        el.preload = 'auto';
+        el.style.display = 'none';
+        document.body.appendChild(el);
+        alarmAudioEl = el;
+      } catch (e) { alarmAudioEl = null; }
+      return alarmAudioEl;
+    }
+
+    // 첫 터치(사용자 제스처) 때 무음 WAV를 아주 짧게 재생해 <audio> 재생 잠금을 미리 풀어 둠
+    function unlockAlarmAudioElement() {
+      if (alarmAudioUnlocked) return;
+      if (typeof alarmRinging !== 'undefined' && alarmRinging && alarmRinging.active) return;
+      const el = getAlarmAudioEl();
+      if (!el) return;
+      if (!el.paused && !el.ended && el.getAttribute('data-sound') !== '__unlock__') return; // 알람이 이미 울리는 중이면 건드리지 않음
+      const silent = getSilentWavDataUri();
+      if (!silent) return;
+      try {
+        el.src = silent;
+        el.setAttribute('data-sound', '__unlock__');
+        try { el.load(); } catch (e) {}
+        const p = el.play();
+        alarmAudioUnlocked = true;
+        const finishUnlock = () => {
+          try {
+            if (alarmAudioEl && !alarmRinging.active && alarmAudioEl.getAttribute('data-sound') === '__unlock__') {
+              alarmAudioEl.pause();
+              alarmAudioEl.currentTime = 0;
+            }
+          } catch (e) {}
+        };
+        if (p && typeof p.then === 'function') {
+          p.then(finishUnlock).catch(() => { alarmAudioUnlocked = false; });
+        } else {
+          setTimeout(finishUnlock, 60);
+        }
+      } catch (e) {
+        alarmAudioUnlocked = false;
+      }
+    }
+
+    // 폴백: 기존 Web Audio(AudioContext) 합성으로 한 번 울림 (AudioContext가 있는 환경에서만)
+    function playAlarmWithAudioContext(soundId) {
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return 0;
+        const def = getAlarmDef(soundId);
+        def.notes.forEach(([freq, off, dur, opts]) => addTone(ctx, ctx.currentTime + 0.03 + off, freq, dur, opts));
+        return def.length;
       } catch (e) {
         return 0;
+      }
+    }
+
+    // 1순위: <audio> + WAV data URI 재생 / 실패하면 AudioContext 폴백
+    function playAlarmSoundOnce(soundId) {
+      const def = getAlarmDef(soundId);
+      const wav = getAlarmWav(def.id);
+      const el = getAlarmAudioEl();
+      if (el && wav.dataUri) {
+        try {
+          if (el.getAttribute('data-sound') !== def.id) {
+            el.src = wav.dataUri;
+            el.setAttribute('data-sound', def.id);
+            try { el.load(); } catch (e) {}
+          } else {
+            try { el.currentTime = 0; } catch (e) {}
+          }
+          const p = el.play();
+          if (p && typeof p.then === 'function') {
+            p.catch(err => {
+              // 자동 재생 차단 등으로 <audio>가 실패하면 기존 AudioContext 소리로 폴백
+              try { console.warn('알람 <audio> 재생 실패 → AudioContext 폴백:', err && err.name); } catch (e) {}
+              playAlarmWithAudioContext(def.id);
+            });
+          }
+          return def.length;
+        } catch (e) {
+          // 아래 AudioContext 폴백으로
+        }
+      }
+      const fb = playAlarmWithAudioContext(def.id);
+      return fb > 0 ? fb : def.length;
+    }
+
+    // 알람 소리를 즉시 멈춤 ([알람 끄기] · 지속 알람 종료 · 새 알람 시작 시)
+    function stopAlarmAudioPlayback() {
+      if (alarmAudioEl) {
+        try {
+          alarmAudioEl.pause();
+          alarmAudioEl.currentTime = 0;
+        } catch (e) {}
+      }
+      // Web Audio 폴백으로 예약된 소리도 바로 멈추도록 컨텍스트를 닫아 둠 (다음에 쓸 때 새로 만듦)
+      if (sharedAudioCtx) {
+        try {
+          const cp = sharedAudioCtx.close();
+          if (cp && typeof cp.catch === 'function') cp.catch(() => {});
+        } catch (e) {}
+        sharedAudioCtx = null;
       }
     }
 
@@ -2033,6 +2270,7 @@
       if (alarmRinging.repeatTimer) { clearInterval(alarmRinging.repeatTimer); alarmRinging.repeatTimer = null; }
       if (alarmRinging.uiTimer) { clearInterval(alarmRinging.uiTimer); alarmRinging.uiTimer = null; }
       alarmRinging.active = false;
+      stopAlarmAudioPlayback(); // <audio> 즉시 pause + AudioContext 폴백 중지
       hideAlarmStopBanner();
     }
 
@@ -2133,13 +2371,15 @@
     }
 
     // 아이폰·안드로이드에서 첫 터치 때 오디오를 깨워 두면, 정해진 시각의 알람도 소리가 납니다.
+    // (AudioContext resume + <audio>를 무음 WAV로 미리 재생해 잠금 해제)
     function unlockAudioOnce() {
       const ctx = getAudioContext();
       if (ctx && ctx.state === 'suspended') {
         try { ctx.resume(); } catch (e) {}
       }
+      unlockAlarmAudioElement();
     }
-    ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(evt => {
+    ['pointerdown', 'touchstart', 'touchend', 'keydown', 'click'].forEach(evt => {
       document.addEventListener(evt, unlockAudioOnce, { once: true, passive: true });
     });
 
@@ -2935,6 +3175,7 @@
 
     /* ================= 알림 관리 ================= */
     function openAlarmModal() {
+      prewarmAlarmWavs(); // 5종 WAV를 미리 만들어 둬서 소리 선택·미리듣기가 바로 재생되게
       renderAlarmList();
       renderAlarmSettings();
       openModal('alarmModal');
@@ -4447,6 +4688,7 @@
 
     window.onload = function () {
       loadState();
+      setTimeout(prewarmAlarmWavs, 250); // 알람 WAV 5종을 백그라운드에서 미리 렌더링
       switchMode(state.mode || 'weekday');
       updateClockAndDate();
       setInterval(updateClockAndDate, 1000);
